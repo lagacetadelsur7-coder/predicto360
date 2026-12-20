@@ -55,6 +55,48 @@ input{background:#1c0b33;color:#fff;border:1px solid #00e5ff;border-radius:10px;
 .chip{display:inline-flex;width:46px;height:46px;border-radius:50%;align-items:center;justify-content:center;font-weight:800;font-size:12px;border:4px dashed #fff;box-shadow:0 4px 8px rgba(0,0,0,.5);margin:2px;color:#fff}
 .score{display:flex;justify-content:space-around;font-size:18px;flex-wrap:wrap;gap:8px}
 .log{max-height:110px;overflow:auto;font-size:14px;color:#e6dcff;background:rgba(0,0,0,.3);border-radius:10px;padding:8px;margin-top:10px}
+
+/* dynamics */
+.seat{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px;border-radius:16px;transition:.3s}
+.seat.turn{box-shadow:0 0 0 3px #ffd94d,0 0 28px rgba(255,217,77,.8);background:rgba(255,217,77,.12)}
+.avatar{width:52px;height:52px;border-radius:50%;background:linear-gradient(135deg,#ff2fd6,#00b1ea);display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:800;border:3px solid #fff;position:relative}
+.dealerbtn{position:absolute;right:-14px;bottom:-6px;width:26px;height:26px;border-radius:50%;background:#fff;color:#111;font-size:14px;display:flex;align-items:center;justify-content:center;border:2px solid #c9a227;box-shadow:0 2px 6px rgba(0,0,0,.5)}
+.badge{background:#ffd94d;color:#111;border-radius:20px;padding:2px 10px;font-size:12px;font-weight:800}
+.badge.blind{background:#00e5ff}
+.timerbar{height:8px;background:rgba(255,255,255,.2);border-radius:6px;overflow:hidden;width:min(420px,90%);margin:6px auto}
+.timerbar i{display:block;height:100%;background:linear-gradient(90deg,#39ff6a,#ffd94d,#ff2d55);animation:timer 30s linear forwards}
+@keyframes timer{from{width:100%}to{width:0}}
+.chipstacks{display:flex;gap:14px;justify-content:center;align-items:flex-end;min-height:54px}
+.stackcol{display:flex;flex-direction:column-reverse;align-items:center}
+.stackcol .chip{margin:-14px 0 0}
+.stackcol .chip:first-child{margin:0}
+.stacklbl{font-size:12px;font-weight:800;margin-top:16px}
+.chip{border-style:dashed}
+.potbox{font-size:22px;font-weight:800;color:#ffd94d;text-shadow:0 2px 8px rgba(0,0,0,.7)}
+.phase{letter-spacing:3px;font-weight:800;color:#bff3ff}
+.betpanel{background:rgba(0,0,0,.45);border:1px solid rgba(255,217,77,.6);border-radius:16px;padding:12px;margin-top:10px}
+.betpanel input[type=range]{width:min(420px,88%);accent-color:#ffd94d;height:28px}
+button.fold{background:linear-gradient(135deg,#c4001d,#7a1020)}
+button.callb{background:linear-gradient(135deg,#1e9e52,#0c6b34)}
+button.raiseb{background:linear-gradient(135deg,#f2b705,#c46a00);color:#111}
+button.quick{background:rgba(255,255,255,.12);border:1px solid #ffd94d;padding:8px 12px;font-size:14px}
+.winbanner{font-size:26px;font-weight:900;color:#ffd94d;animation:winpop .7s ease;text-shadow:0 0 22px rgba(255,217,77,.9);text-align:center;margin:8px}
+@keyframes winpop{0%{transform:scale(.6);opacity:0}60%{transform:scale(1.15)}100%{transform:scale(1)}}
+.turnbanner{text-align:center;font-size:19px;font-weight:800;padding:8px;border-radius:12px;margin:8px 0;background:rgba(255,255,255,.08)}
+.turnbanner.mine{background:linear-gradient(90deg,rgba(255,47,214,.45),rgba(0,229,255,.45));box-shadow:0 0 18px rgba(0,229,255,.5);animation:pulseb 1.4s infinite}
+@keyframes pulseb{50%{filter:brightness(1.35)}}
+.scorepanel{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:8px 0}
+.scorecard{background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.35);border-radius:14px;padding:8px 16px;text-align:center;min-width:130px}
+.scorecard.turn{border-color:#ffd94d;box-shadow:0 0 16px rgba(255,217,77,.7)}
+.scorecard b{font-size:26px;display:block}
+.progress{height:8px;background:rgba(255,255,255,.18);border-radius:5px;overflow:hidden;margin-top:5px}
+.progress i{display:block;height:100%;background:linear-gradient(90deg,#ff2fd6,#00e5ff)}
+button.canto{font-size:22px;padding:16px 28px;border-radius:16px}
+button.quiero{background:linear-gradient(135deg,#1e9e52,#0c6b34);font-size:22px;padding:16px 28px}
+button.noquiero{background:linear-gradient(135deg,#c4001d,#7a1020);font-size:22px;padding:16px 28px}
+.hand .pc{animation:deal .45s ease both}
+.hand .pc:nth-child(2){animation-delay:.07s}.hand .pc:nth-child(3){animation-delay:.14s}.hand .pc:nth-child(4){animation-delay:.21s}.hand .pc:nth-child(5){animation-delay:.28s}.hand .pc:nth-child(6){animation-delay:.35s}.hand .pc:nth-child(7){animation-delay:.42s}.hand .pc:nth-child(8){animation-delay:.49s}
+@keyframes deal{from{transform:translateY(-26px) rotate(-4deg);opacity:0}to{transform:none;opacity:1}}
 @media(max-width:640px){.pc{width:66px;height:94px}.pc.small{width:52px;height:75px}.hand{min-height:100px}h1{font-size:26px}}
 </style></head><body>
 <h1>♟ INTENSA JUEGOS 🃏</h1><p class="sub">Cé vs Lali · en vivo, en tiempo real</p>
@@ -375,54 +417,98 @@ function clickSq(sq){const myColor=me()===0?"w":"b";if(S.turn!==myColor||S.over)
     if(!"qrbn".includes(promo))promo="q"}
    sel=null;sendAction({move:{from:m.from,to:m.to},promo:promo});return}}
  const p=S.board[sq];sel=(p&&p.c===myColor)?sq:null;render()}
-function chipsHTML(amt){const cols=[[100,"#111"],[25,"#1e7a46"],[10,"#1565c0"],[5,"#c62828"]];let h="";
- for(const c of cols){const n=Math.floor(amt/c[0]);amt%=c[0];for(let i=0;i<Math.min(n,6);i++)h+='<span class="chip" style="background:'+c[1]+'">'+c[0]+'</span>'}
- return h||'<span class="chip" style="background:#555">0</span>'}
-function renderPoker(){const m=me(),o=1-m,toCall=S.bets?S.bets[o]-S.bets[m]:0,myTurn=S.toAct===m&&S.phase!=="showdown"&&!S.over;
- let h='<div class="felt"><div>'+S.names[o]+' · '+S.stacks[o]+' fichas'+(S.dealer===o?" · botón":"")+'</div><div class="hand">'
-  +S.hole[o].map(c=>cardHTML(c,{back:!S.showdown,small:true})).join("")+'</div>'
+function chipsHTML(amt){const cols=[[500,"#6a1b9a"],[100,"#161616"],[25,"#1e7a46"],[5,"#c62828"]];let h='<div class="chipstacks">',rest=amt;
+ for(const c of cols){const n=Math.floor(rest/c[0]);rest%=c[0];if(!n)continue;
+  h+='<div class="stackcol">'+('<span class="chip" style="background:'+c[1]+'">'+c[0]+'</span>').repeat(Math.min(n,8))
+   +'<span class="stacklbl">'+n+' × '+c[0]+'</span></div>'}
+ return h+(amt?"":'<span class="chip" style="background:#555">0</span>')+'</div>'}
+function seatHTML(p,m){const turn=S.toAct===p&&S.phase!=="showdown"&&!S.over;
+ const blind=S.phase==="preflop"?(S.dealer===p?"CIEGA CHICA 10":"CIEGA GRANDE 20"):"";
+ return '<div class="seat'+(turn?" turn":"")+'"><div class="avatar">'+S.names[p].charAt(0).toUpperCase()
+  +(S.dealer===p?'<span class="dealerbtn">D</span>':"")+'</div><div><b>'+S.names[p]+(p===m?" (vos)":"")+'</b></div>'
+  +(blind?'<span class="badge blind">'+blind+'</span>':"")+(turn?'<span class="badge">▶ SU TURNO</span>':"")
+  +'<div>'+S.stacks[p]+' fichas</div>'+chipsHTML(S.stacks[p])
+  +(S.bets&&S.bets[p]?'<div class="potbox">Apuesta: '+S.bets[p]+'</div>'+chipsHTML(S.bets[p]):"")+'</div>'}
+function renderPoker(){const m=me(),o=1-m,toCall=S.bets?Math.max(0,S.bets[o]-S.bets[m]):0,myTurn=S.toAct===m&&S.phase!=="showdown"&&!S.over;
+ const minRaise=Math.min(S.stacks[m],toCall+20);
+ let h='<div class="felt">'+seatHTML(o,m)
+  +'<div class="hand">'+S.hole[o].map(c=>cardHTML(c,{back:!S.showdown,small:true})).join("")+'</div>'
+  +'<div class="phase">'+({preflop:"PRE-FLOP",flop:"FLOP",turn:"TURN",river:"RIVER",showdown:"SHOWDOWN",over:"FIN"}[S.phase]||S.phase)+'</div>'
+  +'<div class="potbox">🏆 Pozo: '+S.pot+'</div>'+chipsHTML(S.pot)
   +'<div class="hand">'+(S.board.length?S.board.map(c=>cardHTML(c)).join(""):'<span style="align-self:center">— mesa —</span>')+'</div>'
-  +'<div>Pozo: <b>'+S.pot+'</b></div><div>'+chipsHTML(S.pot)+'</div>'
-  +'<div class="hand">'+S.hole[m].map(c=>cardHTML(c)).join("")+'</div>'
-  +'<div>'+S.names[m]+' (vos) · '+S.stacks[m]+' fichas'+(S.dealer===m?" · botón":"")+'</div></div>';
+  +'<div class="hand">'+S.hole[m].map(c=>cardHTML(c)).join("")+'</div>'+seatHTML(m,m)+'</div>';
+ if(S.phase==="showdown")h+='<div class="winbanner">🎉 '+S.msg+'</div>';
+ if(myTurn)h+='<div class="timerbar"><i></i></div><div class="turnbanner mine">▶ Tu turno'+(toCall?" · para igualar: "+toCall:"")+'</div>'
+  +'<div class="betpanel"><div class="row">'
+  +'<button class="fold" onclick="pokerBtn(\'fold\')">Retirarse</button>'
+  +(toCall>0?'<button class="callb" onclick="pokerBtn(\'call\')">Igualar '+toCall+'</button>':'<button class="callb" onclick="pokerBtn(\'check\')">Pasar</button>')
+  +'<button class="raiseb" id="raiseBtn" onclick="pokerBtn(\'raise\')">Subir a '+minRaise+'</button></div>'
+  +'<div class="row" style="margin-top:8px"><span>Apuesta:</span>'
+  +'<input id="raiseAmt" type="range" min="'+minRaise+'" max="'+S.stacks[m]+'" step="5" value="'+minRaise+'" oninput="pokerSlider()">'
+  +'<b id="raiseVal">'+minRaise+'</b></div>'
+  +'<div class="row" style="margin-top:6px">'
+  +'<button class="quick" onclick="pokerQuick(\'min\')">Mínima</button>'
+  +'<button class="quick" onclick="pokerQuick(\'half\')">½ pozo</button>'
+  +'<button class="quick" onclick="pokerQuick(\'pot\')">Pozo</button>'
+  +'<button class="quick" onclick="pokerQuick(\'allin\')">ALL-IN</button></div></div>';
+ else if(S.phase!=="showdown"&&!S.over)h+='<div class="timerbar"><i></i></div><div class="turnbanner">⏳ Turno de '+S.names[o]+'…</div>';
  if(S.phase==="showdown"&&!S.over)h+='<div class="row"><button onclick="sendAction({type:\'nextHand\'})">Siguiente mano</button></div>';
- else if(myTurn)h+='<div class="row"><button onclick="pokerBtn(\'fold\')">Retirarse</button>'
-  +(toCall>0?'<button onclick="pokerBtn(\'call\')">Igualar '+toCall+'</button>':'<button onclick="pokerBtn(\'check\')">Pasar</button>')
-  +'<input id="raiseAmt" type="number" value="'+(toCall+40)+'" min="'+(toCall+20)+'" step="10" style="width:100px">'
-  +'<button onclick="pokerBtn(\'raise\')">Subir</button><button class="ghost" onclick="pokerBtn(\'allin\')">All-in</button></div>';
  return h}
-function pokerBtn(act){if(act==="allin")return sendAction({act:"raise",amt:999999});
- const amt=act==="raise"?parseInt(document.getElementById("raiseAmt").value||"40",10):0;sendAction({act:act,amt:amt})}
+function pokerSlider(){const v=document.getElementById("raiseAmt").value;
+ document.getElementById("raiseVal").textContent=v;
+ document.getElementById("raiseBtn").textContent="Subir a "+v}
+function pokerQuick(kind){const m=me(),o=1-m,toCall=Math.max(0,S.bets[o]-S.bets[m]);let v;
+ if(kind==="min")v=toCall+20;else if(kind==="half")v=toCall+Math.max(20,Math.round((S.pot+toCall)/2/5)*5);
+ else if(kind==="pot")v=toCall+S.pot;else v=S.stacks[m];
+ v=Math.max(toCall+20,Math.min(S.stacks[m],v));
+ const el=document.getElementById("raiseAmt");el.value=v;pokerSlider()}
+function pokerBtn(act){const amt=act==="raise"?parseInt(document.getElementById("raiseAmt").value||"40",10):0;sendAction({act:act,amt:amt})}
+function sortedHand(hand){const so={oros:0,copas:1,espadas:2,bastos:3},ro=[1,2,3,4,5,6,7,10,11,12];
+ return hand.map((c,i)=>({c:c,i:i})).sort((a,b)=>so[a.c.s]-so[b.c.s]||ro.indexOf(a.c.r)-ro.indexOf(b.c.r))}
+function scoreCards(target){return '<div class="scorepanel">'+[0,1].map(p=>
+ '<div class="scorecard'+(((S.turn===p)||(S.mano===p))?" turn":"")+'">'+S.names[p]+'<b>'+S.scores[p]+'</b>'
+ +'<div class="progress"><i style="width:'+Math.min(100,S.scores[p]/target*100)+'%"></i></div><small>meta '+target+'</small></div>').join("")+'</div>'}
 function renderChinchon(){const m=me(),o=1-m,myTurn=S.turn===m&&!S.over&&S.phase!=="roundEnd";
- let h='<div class="score"><span>'+S.names[0]+': '+S.scores[0]+' pts</span><span>'+S.names[1]+': '+S.scores[1]+' pts</span><span>Meta: no llegar a 100</span></div>'
+ const deckCount=S.deckCount!==undefined?S.deckCount:(S.deck?S.deck.length:0);
+ const dwAfter=sel!==null?deadwood(S.hands[m].filter((_,i)=>i!==sel)):null;
+ let h=scoreCards(100)
+  +'<div class="turnbanner'+(myTurn?" mine":"")+'">'+(S.phase==="roundEnd"?"Ronda terminada":myTurn?(S.phase==="draw"?"▶ Tu turno: robá del mazo o levantá el descarte":"▶ Tu turno: elegí una carta y descartá o cerrá"):"⏳ Turno de "+S.names[o]+"…")+'</div>'
   +'<div style="text-align:center">'+S.names[o]+'</div><div class="hand">'
   +S.hands[o].map(c=>cardHTML(c,{back:!S.reveal,small:true})).join("")+'</div>'
-  +'<div class="felt"><div class="row"><div>Mazo<div class="hand">'+cardHTML(null,{back:true,onclick:""})+'</div>'
+  +'<div class="felt"><div class="row"><div>Mazo ('+deckCount+')<div class="hand">'+cardHTML(null,{back:true})+'</div>'
   +(myTurn&&S.phase==="draw"?'<button onclick="sendAction({act:\'drawDeck\'})">Robar del mazo</button>':"")+'</div>'
   +'<div>Descarte<div class="hand">'+cardHTML(S.discard[S.discard.length-1])+'</div>'
   +(myTurn&&S.phase==="draw"?'<button onclick="sendAction({act:\'drawDiscard\'})">Levantar descarte</button>':"")+'</div></div></div>'
-  +'<div style="text-align:center">'+S.names[m]+' (vos) · puntos sueltos: '+deadwood(S.hands[m])+'</div><div class="hand">'
-  +S.hands[m].map((c,i)=>cardHTML(c,{sel:sel===i,onclick:"selCard("+i+")"})).join("")+'</div>';
+  +'<div style="text-align:center">'+S.names[m]+' (vos) · puntos sueltos: <b>'+deadwood(S.hands[m])+'</b>'
+  +(dwAfter!==null?' · si descartás la elegida quedás con <b>'+dwAfter+'</b>'+(dwAfter<=5?" ✅ podés cerrar":""):"")+'</div><div class="hand">'
+  +sortedHand(S.hands[m]).map(x=>cardHTML(x.c,{sel:sel===x.i,onclick:"selCard("+x.i+")"})).join("")+'</div>';
  if(myTurn&&S.phase==="discard")h+='<div class="row"><button onclick="chinchonBtn(\'discard\')">Descartar elegida</button>'
-  +'<button onclick="chinchonBtn(\'close\')">Cerrar (cortar)</button></div>';
+  +'<button class="canto" onclick="chinchonBtn(\'close\')">¡Cerrar! (cortar)</button></div>';
+ if(S.phase==="roundEnd")h+='<div class="winbanner">🎉 '+S.msg+'</div>';
  if(S.phase==="roundEnd"&&!S.over)h+='<div class="row"><button onclick="sendAction({type:\'nextRound\'})">Siguiente ronda</button></div>';
  return h}
 function selCard(i){sel=sel===i?null:i;render()}
 function chinchonBtn(act){if(sel===null){alert("Primero tocá una carta");return}const i=sel;sel=null;sendAction({act:act,idx:i})}
 function renderTruco(){const m=me(),o=1-m;
- let h='<div class="score"><span>'+S.names[0]+': '+S.scores[0]+'</span><span>Vale '+S.trucoPts+'</span><span>'+S.names[1]+': '+S.scores[1]+'</span><span>A 30</span></div>'
+ const myTurn=S.turn===m&&!S.pending&&S.phase==="play"&&!S.over;
+ let h=scoreCards(30)
+  +'<div class="turnbanner'+((myTurn||(S.pending&&S.pending.to===m))?" mine":"")+'">'
+  +(S.pending?(S.pending.to===m?"▶ ¡Te cantaron "+S.pending.kind+"! ¿Querés?":"⏳ Esperando respuesta de "+S.names[o]+"…")
+   :S.phase==="handEnd"?"Mano terminada":myTurn?"▶ Tu turno: jugá una carta o cantá":"⏳ Turno de "+S.names[o]+"…")
+  +' · Mano: '+S.names[S.mano]+' · La mano vale '+S.trucoPts+'</div>'
   +'<div style="text-align:center">'+S.names[o]+'</div><div class="hand">'
   +S.hands[o].map(c=>cardHTML(c,{back:true,small:true})).join("")+'</div>'
   +'<div class="felt"><div class="row"><div>'+S.names[o]+'<div class="hand">'+S.played[o].map(c=>cardHTML(c,{small:true})).join("")+'</div></div>'
   +'<div>'+S.names[m]+'<div class="hand">'+S.played[m].map(c=>cardHTML(c,{small:true})).join("")+'</div></div></div>'
-  +'<div>Bazas: '+S.tricks.map(t=>t===null?"parda":S.names[t]).join(" · ")+'</div></div>'
-  +'<div style="text-align:center">'+S.names[m]+' (vos) · tu envido: '+envidoVal(S.hands[m].concat(S.played[m]).slice(0,3))+'</div><div class="hand">'
-  +S.hands[m].map((c,i)=>cardHTML(c,{onclick:"trucoPlay("+i+")"})).join("")+'</div>';
- if(S.pending&&S.pending.to===m)h+='<div class="row"><button onclick="sendAction({act:\'accept\'})">Quiero</button>'
-  +'<button class="ghost" onclick="sendAction({act:\'reject\'})">No quiero</button></div>';
- else if(S.turn===m&&!S.pending&&S.phase==="play"&&!S.over)h+='<div class="row">'
-  +(!S.envidoDone&&!S.played[0].length&&!S.played[1].length?'<button onclick="sendAction({act:\'envido\'})">¡Envido!</button>':"")
-  +(!S.trucoCalled?'<button onclick="sendAction({act:\'truco\'})">¡Truco!</button>':"")+'</div>';
+  +'<div>Bazas: '+(S.tricks.length?S.tricks.map(t=>t===null?"🤝 parda":"🏅 "+S.names[t]).join(" · "):"—")+'</div></div>'
+  +'<div style="text-align:center">'+S.names[m]+' (vos) · tu envido: <b>'+envidoVal(S.hands[m].concat(S.played[m]).slice(0,3))+'</b></div><div class="hand">'
+  +sortedHand(S.hands[m]).map(x=>cardHTML(x.c,{onclick:"trucoPlay("+x.i+")"})).join("")+'</div>';
+ if(S.pending&&S.pending.to===m)h+='<div class="row"><button class="quiero" onclick="sendAction({act:\'accept\'})">¡Quiero!</button>'
+  +'<button class="noquiero" onclick="sendAction({act:\'reject\'})">No quiero</button></div>';
+ else if(myTurn)h+='<div class="row">'
+  +(!S.envidoDone&&!S.played[0].length&&!S.played[1].length?'<button class="canto" onclick="sendAction({act:\'envido\'})">¡Envido!</button>':"")
+  +(!S.trucoCalled?'<button class="canto" onclick="sendAction({act:\'truco\'})">¡Truco!</button>':"")+'</div>';
+ if(S.phase==="handEnd")h+='<div class="winbanner">🎉 '+S.msg+'</div>';
  if(S.phase==="handEnd"&&!S.over)h+='<div class="row"><button onclick="sendAction({type:\'nextHand\'})">Siguiente mano</button></div>';
  return h}
 function trucoPlay(i){if(S.pending||S.turn!==me())return;sendAction({act:"play",idx:i})}
