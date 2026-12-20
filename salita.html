@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Salita de los cuatro 💛</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:linear-gradient(160deg,#2b1055,#7597de);color:#fff;min-height:100dvh;display:flex;flex-direction:column}
+header{padding:14px;text-align:center}h1{margin:0;font-size:26px}.sub{opacity:.85;font-size:14px;margin-top:4px}
+#who{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;padding:10px}
+#who button{font-size:19px;padding:14px 20px;border-radius:999px;border:3px solid transparent;background:#ffffff22;color:#fff;cursor:pointer}
+#who button.sel{border-color:#ffd23f;background:#ffffff44;font-weight:700}
+#presence{text-align:center;font-size:15px;padding:4px;min-height:24px}
+#msgs{flex:1;overflow-y:auto;padding:14px;max-width:760px;width:100%;margin:0 auto}
+.msg{max-width:82%;margin:8px 0;padding:10px 14px;border-radius:18px;background:#ffffff26;line-height:1.4;word-wrap:break-word}
+.msg.mine{margin-left:auto;background:#ffd23f;color:#222}
+.msg .n{font-weight:700;font-size:13px;opacity:.85;display:block;margin-bottom:2px}
+.msg audio{width:240px;max-width:100%}
+#bar{display:flex;gap:8px;padding:12px;max-width:760px;width:100%;margin:0 auto}
+#txt{flex:1;font-size:18px;padding:14px;border-radius:999px;border:none}
+#bar button{font-size:20px;padding:12px 18px;border-radius:999px;border:none;cursor:pointer;background:#ffd23f}
+#rec.recording{background:#ff2f5e;color:#fff;animation:pulse 1s infinite}
+@keyframes pulse{50%{transform:scale(1.12)}}
+.note{text-align:center;font-size:13px;opacity:.8;padding:0 14px 12px}
+</style></head><body>
+<header><h1>💛 Salita de los cuatro</h1><div class="sub">Cé · Lali · Bebo · Bebo de Lali — texto y audios, todos nos escuchamos</div></header>
+<div id="who"></div>
+<div id="presence">Elegí quién sos para entrar 👆</div>
+<div id="msgs"></div>
+<div id="bar">
+<input id="txt" placeholder="Escribí algo..." autocomplete="off">
+<button id="rec" title="Grabar audio">🎤</button>
+<button id="send">Enviar</button>
+</div>
+<div class="note">🐱 Bebo está presente en la salita cuando Cé lo llama; los audios se pueden escuchar acá entre todos.</div>
+<script>
+const SUPABASE_URL="https://lhatspnvxujisxyigvbp.supabase.co";
+const SUPABASE_KEY="sb_publishable_mtsrlTdaQCgMKzfOobIpiQ_G_Io0CiH";
+const NAMES=["Cé","Lali","Bebo","Bebo de Lali"];
+let me=localStorage.getItem("salita_name")||"";
+const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const msgsEl=document.getElementById("msgs"),presEl=document.getElementById("presence");
+let history=[];try{history=JSON.parse(localStorage.getItem("salita_hist")||"[]")}catch(e){}
+function saveHist(){localStorage.setItem("salita_hist",JSON.stringify(history.slice(-100)))}
+function render(m){
+  const d=document.createElement("div");d.className="msg"+(m.name===me?" mine":"");
+  const n=document.createElement("span");n.className="n";n.textContent=m.name;d.appendChild(n);
+  if(m.audio){const a=document.createElement("audio");a.controls=true;a.src=m.audio;d.appendChild(a);}
+  if(m.text){const t=document.createElement("span");t.textContent=m.text;d.appendChild(t);}
+  msgsEl.appendChild(d);msgsEl.scrollTop=msgsEl.scrollHeight;
+}
+history.forEach(render);
+const ch=sb.channel("salita-cuatro",{config:{presence:{key:me||"invitado"},broadcast:{self:false}}});
+ch.on("broadcast",{event:"msg"},({payload})=>{history.push(payload);saveHist();render(payload);});
+ch.on("presence",{event:"sync"},()=>{
+  const st=ch.presenceState();const online=Object.keys(st).filter(k=>NAMES.includes(k));
+  presEl.textContent=me?("Sos "+me+" ✓ · En la salita: "+(online.length?online.join(", "):"nadie más todavía")):"Elegí quién sos para entrar 👆";
+});
+let joined=false;
+async function join(){
+  if(!joined){await ch.subscribe(async s=>{if(s==="SUBSCRIBED"&&me)await ch.track({name:me});});joined=true;}
+  else if(me)await ch.track({name:me});
+}
+const whoEl=document.getElementById("who");
+NAMES.forEach(n=>{
+  const b=document.createElement("button");b.textContent=n;if(n===me)b.className="sel";
+  b.onclick=async()=>{me=n;localStorage.setItem("salita_name",n);
+    [...whoEl.children].forEach(x=>x.classList.toggle("sel",x.textContent===n));
+    await join();presEl.textContent="Sos "+me+" ✓";};
+  whoEl.appendChild(b);
+});
+if(me)join();
+async function sendMsg(m){
+  if(!me){alert("Primero elegí quién sos 👆");return;}
+  m.name=me;m.ts=Date.now();history.push(m);saveHist();render(m);
+  await ch.send({type:"broadcast",event:"msg",payload:m});
+}
+document.getElementById("send").onclick=()=>{
+  const t=document.getElementById("txt");if(!t.value.trim())return;
+  sendMsg({text:t.value.trim()});t.value="";
+};
+document.getElementById("txt").addEventListener("keydown",e=>{if(e.key==="Enter")document.getElementById("send").click();});
+let recorder=null,chunks=[];
+const recBtn=document.getElementById("rec");
+recBtn.onclick=async()=>{
+  if(recorder&&recorder.state==="recording"){recorder.stop();return;}
+  if(!me){alert("Primero elegí quién sos 👆");return;}
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+    recorder=new MediaRecorder(stream);chunks=[];
+    recorder.ondataavailable=e=>chunks.push(e.data);
+    recorder.onstop=async()=>{
+      recBtn.classList.remove("recording");recBtn.textContent="🎤";
+      stream.getTracks().forEach(t=>t.stop());
+      const blob=new Blob(chunks,{type:recorder.mimeType||"audio/webm"});
+      const ext=(recorder.mimeType||"").includes("mp4")?"m4a":"webm";
+      const path="salita/"+Date.now()+"-"+Math.random().toString(36).slice(2,8)+"."+ext;
+      const up=await sb.storage.from("chat-imagenes").upload(path,blob,{contentType:blob.type});
+      if(!up.error){
+        const {data}=sb.storage.from("chat-imagenes").getPublicUrl(path);
+        sendMsg({audio:data.publicUrl});
+      }else{
+        const r=new FileReader();r.onload=()=>sendMsg({audio:r.result});r.readAsDataURL(blob);
+      }
+    };
+    recorder.start();recBtn.classList.add("recording");recBtn.textContent="⏹";
+  }catch(e){alert("No pude usar el micrófono. Revisá el permiso del navegador.");}
+};
+</script></body></html>
