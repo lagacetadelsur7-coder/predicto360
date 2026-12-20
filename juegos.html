@@ -627,9 +627,9 @@ function renderChess(){const flip=me()===1;chessFlip=flip;let hints=[];
  chessHints=hints;
  let h='<div class="score"><span>⚪ '+S.names[0]+' (blancas)</span><span>⚫ '+S.names[1]+' (negras)</span></div>';
  h+='<div id="board3d"'+(chess3DOff?' style="display:none"':'')+'></div>';
- h+='<div class="row" style="margin:2px 0 8px"><button class="ghost" onclick="resetCam3D()">🎥 Centrar vista</button>'
+ h+='<div class="row" style="margin:2px 0 8px">'
    +'<button class="ghost" onclick="toggle3D()">'+(chess3DOff?"♟ Ver en 3D":"Ver tablero clásico")+'</button></div>'
-   +'<p style="text-align:center;color:#d9c8ff;margin:0 0 6px">Tocá una pieza y después la casilla destino · arrastrá para girar la vista · rueda/pellizco para acercar</p>';
+   +'<p style="text-align:center;color:#d9c8ff;margin:0 0 6px">Tocá una pieza y después la casilla destino</p>';
  if(sel!==null)h+='<div class="turnbanner mine">♟ Movimientos posibles: '+(hints.length?"":"(sin movimientos)")
   +[...new Set(hints)].map(sq=>"abcdefgh"[sq%8]+(8-((sq/8)|0))).join(" · ")+'</div>';
  h+='<div id="boardFallback"'+(chess3DOff?"":' style="display:none"')+'><div id="board">';
@@ -763,22 +763,14 @@ function initChess3D(){
  C3.pieces=new THREE.Group();scene.add(C3.pieces);
  C3.marks=new THREE.Group();scene.add(C3.marks);
  C3.renderer=renderer;C3.scene=scene;C3.camera=camera;
- const cv=renderer.domElement;cv.style.touchAction="none";cv.style.cursor="grab";cv.style.display="block";
- let down=null,dragged=false;
- cv.addEventListener("pointerdown",e=>{down={x:e.clientX,y:e.clientY};dragged=false;cv.setPointerCapture(e.pointerId)});
- cv.addEventListener("pointermove",e=>{if(!down)return;const dx=e.clientX-down.x,dy=e.clientY-down.y;
-  if(Math.abs(dx)+Math.abs(dy)>7)dragged=true;
-  if(dragged){C3.az=Math.max(-1.15,Math.min(1.15,C3.az-dx*0.004));
-   C3.el=Math.max(0.95,Math.min(1.35,C3.el+dy*0.003));down={x:e.clientX,y:e.clientY};cv.style.cursor="grabbing"}});
- cv.addEventListener("pointerup",e=>{cv.style.cursor="grab";
-  if(down&&!dragged)pickSquare(e);down=null});
- cv.addEventListener("wheel",e=>{e.preventDefault();
-  C3.r=Math.max(11,Math.min(17,C3.r+e.deltaY*0.012))},{passive:false});
+ const cv=renderer.domElement;cv.style.touchAction="none";cv.style.cursor="pointer";cv.style.display="block";
+ /* Vista FIJA como la imagen de Cé: sin giro, sin zoom, sin arrastre. */
+ cv.addEventListener("pointerup",e=>pickSquare(e));
  window.addEventListener("resize",sizeChess3D);
  C3.ready=true;
  (function loop(ts){requestAnimationFrame(loop);
   if(!C3.renderer.domElement.isConnected||!S||S.game!=="ajedrez"||chess3DOff)return;
-  const baseAz=chessFlip?Math.PI:0,az=baseAz+C3.az;
+  const az=chessFlip?Math.PI:0;C3.az=0;C3.el=1.18;C3.r=12.4;
   C3.camera.position.set(Math.sin(az)*Math.cos(C3.el)*C3.r,Math.sin(C3.el)*C3.r,Math.cos(az)*Math.cos(C3.el)*C3.r);
   C3.camera.lookAt(0,0.15,0);
   if(C3.anim){const a=C3.anim,k=Math.min(1,(ts-a.t0)/460),e=1-Math.pow(1-k,3);
