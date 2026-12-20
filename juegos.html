@@ -30,7 +30,7 @@ input{background:#1c0b33;color:#fff;border:1px solid #00e5ff;border-radius:10px;
 .piece{line-height:1;position:relative;z-index:2;transform:translateY(-2px)}
 .pw{color:#e6c88a;-webkit-text-stroke:1.8px #5e3f14;text-shadow:0 1px 0 #e8d9b8,0 3px 2px rgba(90,60,20,.65),0 6px 7px rgba(0,0,0,.55),0 0 14px rgba(255,240,200,.35)}
 .pb{color:#8a5a30;-webkit-text-stroke:1.6px #000;text-shadow:0 1px 0 rgba(255,215,140,.35),0 3px 2px rgba(0,0,0,.8),0 7px 8px rgba(0,0,0,.65)}
-#board3d{width:min(96vw,660px);margin:6px auto;border-radius:20px;overflow:hidden;background:#3a1c0a;box-shadow:0 34px 70px rgba(0,0,0,.85),inset 0 0 0 2px rgba(233,199,102,.55)}
+#board3d{width:min(96vw,680px);margin:6px auto;border-radius:6px;overflow:hidden;background:#3a1c0a;box-shadow:0 34px 70px rgba(0,0,0,.85),inset 0 0 0 2px rgba(233,199,102,.55)}
 #board3d canvas{width:100%;height:auto}
 .hand{display:flex;gap:9px;justify-content:center;flex-wrap:wrap;min-height:124px;margin:8px 0;align-items:flex-start}
 .pc{width:86px;height:122px;border-radius:11px;background:linear-gradient(160deg,#fffef8,#f4f1e6 60%,#e7e2d2);color:#16181d;position:relative;box-shadow:0 8px 18px rgba(0,0,0,.6),inset 0 0 0 1px rgba(0,0,0,.14);cursor:pointer;font-weight:800;transition:transform .15s;font-family:Georgia,'Times New Roman',serif;flex:0 0 auto}
@@ -611,7 +611,7 @@ function render(){if(!S)return;document.getElementById("status").textContent=(S.
  else g.innerHTML=renderTruco()}
 /* CHESS 3D (Three.js, piezas Staunton por torno/lathe) */
 let chessHints=[],chessFlip=false,chess3DOff=false;
-const C3={ready:false,failed:false,renderer:null,scene:null,camera:null,pieces:null,marks:null,squares:[],az:0,el:1.42,r:13.6,prev:null,anim:null,geo:{},mat:{}};
+const C3={ready:false,failed:false,renderer:null,scene:null,camera:null,pieces:null,marks:null,squares:[],az:0,el:1.18,r:12.4,prev:null,anim:null,geo:{},mat:{}};
 function renderChess(){const flip=me()===1;chessFlip=flip;let hints=[];
  if(sel!==null&&S.board[sel])
   hints=legalMoves(S,S.board[sel].c).filter(m=>m.from===sel).map(m=>m.to);
@@ -631,7 +631,7 @@ function renderChess(){const flip=me()===1;chessFlip=flip;let hints=[];
    +(p?'<span class="piece '+(p.c==="w"?"pw":"pb")+'">'+GLYPH[p.t]+'</span>':"")+'</div>'}
  return h+"</div></div>"}
 function toggle3D(){chess3DOff=!chess3DOff;render()}
-function resetCam3D(){C3.az=0;C3.el=1.42;C3.r=13.6}
+function resetCam3D(){C3.az=0;C3.el=1.18;C3.r=12.4}
 function woodTexture(base,dark){const cv=document.createElement("canvas");cv.width=cv.height=256;const g=cv.getContext("2d");
  g.fillStyle=base;g.fillRect(0,0,256,256);
  for(let i=0;i<70;i++){g.strokeStyle=dark;g.globalAlpha=0.05+Math.random()*0.13;g.lineWidth=1+Math.random()*2.4;g.beginPath();
@@ -720,15 +720,15 @@ function initChess3D(){
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
  renderer.outputEncoding=THREE.sRGBEncoding;renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
  const scene=new THREE.Scene();
- const camera=new THREE.PerspectiveCamera(34,1,0.1,100);
+ const camera=new THREE.PerspectiveCamera(30,1,0.1,100);
  scene.add(new THREE.HemisphereLight(0xfff6e0,0x3a1e0e,0.75));
- const sun=new THREE.DirectionalLight(0xffe9c4,1.15);sun.position.set(6,12,5);sun.castShadow=true;
+ const sun=new THREE.DirectionalLight(0xffe9c4,1.15);sun.position.set(-4,12,3);sun.castShadow=true;
  sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-8;sun.shadow.camera.right=8;
  sun.shadow.camera.top=8;sun.shadow.camera.bottom=-8;sun.shadow.camera.far=32;sun.shadow.bias=-0.0004;scene.add(sun);
  const fill=new THREE.DirectionalLight(0xbfe6ff,0.55);fill.position.set(-7,6,-6);scene.add(fill);
  const warm=new THREE.PointLight(0xffb36b,0.55,40);warm.position.set(0,6,7);scene.add(warm);
- C3.mat.white=new THREE.MeshPhysicalMaterial({color:0xe9cd92,roughness:0.22,metalness:0.02,clearcoat:0.75,clearcoatRoughness:0.25});
- C3.mat.black=new THREE.MeshPhysicalMaterial({color:0x9a683c,roughness:0.20,metalness:0.05,clearcoat:0.85,clearcoatRoughness:0.20});
+ C3.mat.white=new THREE.MeshPhysicalMaterial({color:0xecc987,roughness:0.34,metalness:0.02,clearcoat:0.75,clearcoatRoughness:0.25});
+ C3.mat.black=new THREE.MeshPhysicalMaterial({color:0xa9713d,roughness:0.32,metalness:0.05,clearcoat:0.85,clearcoatRoughness:0.20});
  C3.mat.gold=new THREE.MeshStandardMaterial({color:0xd8af37,roughness:0.20,metalness:0.9});
  C3.mat.felt=new THREE.MeshStandardMaterial({color:0x6d1028,roughness:0.95});
  C3.mat.eye=new THREE.MeshStandardMaterial({color:0x0a0a0a,roughness:0.25});
@@ -737,22 +737,21 @@ function initChess3D(){
  const table=new THREE.Mesh(new THREE.BoxGeometry(15,0.5,15),
   new THREE.MeshStandardMaterial({map:plankTexture(),roughness:0.68}));
  table.position.y=-3.2;table.receiveShadow=true;scene.add(table);
- const frame=new THREE.Mesh(new THREE.BoxGeometry(9.7,0.42,9.7),
+ const frame=new THREE.Mesh(new THREE.BoxGeometry(9.35,0.42,9.35),
   new THREE.MeshStandardMaterial({map:woodTexture("#5a3317","#2e1708"),roughness:0.55}));
  frame.position.y=-0.21;frame.castShadow=true;frame.receiveShadow=true;scene.add(frame);
  const trim=new THREE.Mesh(new THREE.BoxGeometry(8.34,0.10,8.34),C3.mat.gold);
  trim.position.y=-0.045;trim.receiveShadow=true;scene.add(trim);
- const lightM=new THREE.MeshPhysicalMaterial({color:0xf0d9b5,roughness:0.28,clearcoat:0.5,clearcoatRoughness:0.3});
- const darkM=new THREE.MeshPhysicalMaterial({color:0x5d2f16,roughness:0.28,clearcoat:0.5,clearcoatRoughness:0.3});
+ const lightM=new THREE.MeshPhysicalMaterial({color:0xf2ddb0,roughness:0.28,clearcoat:0.5,clearcoatRoughness:0.3});
+ const darkM=new THREE.MeshPhysicalMaterial({color:0x4a1e0c,roughness:0.28,clearcoat:0.5,clearcoatRoughness:0.3});
  const sqGeo=new THREE.BoxGeometry(0.985,0.12,0.985);
  for(let sq=0;sq<64;sq++){const x=sq%8,y=(sq/8)|0;
   const m=new THREE.Mesh(sqGeo,((x+y)%2)?darkM:lightM);
   m.position.set(x-3.5,0.06,y-3.5);m.receiveShadow=true;m.userData.sq=sq;scene.add(m);C3.squares.push(m)}
  for(let i=0;i<8;i++){
-  const f1=textSprite("abcdefgh"[i]);f1.position.set(i-3.5,0.10,4.42);scene.add(f1);
-  const f2=textSprite("abcdefgh"[i]);f2.position.set(i-3.5,0.10,-4.42);scene.add(f2);
-  const r1=textSprite(String(8-i));r1.position.set(-4.42,0.10,i-3.5);scene.add(r1);
-  const r2=textSprite(String(8-i));r2.position.set(4.42,0.10,i-3.5);scene.add(r2)}
+  const f1=textSprite("abcdefgh"[i]);f1.position.set(i-3.5,0.10,4.35);scene.add(f1);
+  const r1=textSprite(String(8-i));r1.position.set(-4.35,0.10,i-3.5);scene.add(r1);
+}
  C3.pieces=new THREE.Group();scene.add(C3.pieces);
  C3.marks=new THREE.Group();scene.add(C3.marks);
  C3.renderer=renderer;C3.scene=scene;C3.camera=camera;
@@ -762,7 +761,7 @@ function initChess3D(){
  cv.addEventListener("pointermove",e=>{if(!down)return;const dx=e.clientX-down.x,dy=e.clientY-down.y;
   if(Math.abs(dx)+Math.abs(dy)>7)dragged=true;
   if(dragged){C3.az=Math.max(-1.15,Math.min(1.15,C3.az-dx*0.004));
-   C3.el=Math.max(1.05,Math.min(1.50,C3.el+dy*0.003));down={x:e.clientX,y:e.clientY};cv.style.cursor="grabbing"}});
+   C3.el=Math.max(0.95,Math.min(1.35,C3.el+dy*0.003));down={x:e.clientX,y:e.clientY};cv.style.cursor="grabbing"}});
  cv.addEventListener("pointerup",e=>{cv.style.cursor="grab";
   if(down&&!dragged)pickSquare(e);down=null});
  cv.addEventListener("wheel",e=>{e.preventDefault();
@@ -815,7 +814,7 @@ function updateChess3D(){
  let movedMesh=null;
  for(let sq=0;sq<64;sq++){const p=S.board[sq];if(!p)continue;
   const x=sq%8,y=(sq/8)|0,grp=pieceGroup(p.t,p.c);
-  grp.scale.setScalar(0.92);grp.position.set(x-3.5,0.12+(sel===sq?0.20:0),y-3.5);grp.userData.sq=sq;
+  grp.scale.set(0.94,0.66,0.94);grp.position.set(x-3.5,0.12+(sel===sq?0.20:0),y-3.5);grp.userData.sq=sq;
   grp.traverse(o=>{o.userData.sq=sq});
   C3.pieces.add(grp);if(sq===animTo)movedMesh=grp}
  if(movedMesh&&animFrom!==null&&animFrom!==animTo){
