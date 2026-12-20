@@ -17,10 +17,10 @@ input{background:#1c0b33;color:#fff;border:1px solid #00e5ff;border-radius:10px;
 .tabs button{opacity:.6}.tabs button.on{opacity:1;outline:2px solid #fff}
 #status{text-align:center;font-size:17px;min-height:24px;color:#ffe9fb}
 .code{font-size:30px;letter-spacing:6px;font-weight:800;color:#00e5ff;text-align:center}
-#board{display:grid;grid-template-columns:repeat(8,1fr);width:min(94vw,600px);aspect-ratio:1;margin:14px auto;border:16px solid #3a1c0a;outline:3px solid #c9a227;outline-offset:-13px;border-radius:14px;box-shadow:0 30px 55px rgba(0,0,0,.8),inset 0 0 0 3px #c9a227,inset 0 0 34px rgba(0,0,0,.55);transform:perspective(1000px) rotateX(6deg);background:#3a1c0a}
+#board{display:grid;grid-template-columns:repeat(8,1fr);width:min(94vw,600px);aspect-ratio:1;margin:14px auto;border:16px solid #5a3317;outline:3px solid #c9a227;outline-offset:-13px;border-radius:14px;box-shadow:0 30px 55px rgba(0,0,0,.8),inset 0 0 0 3px #c9a227,inset 0 0 34px rgba(0,0,0,.55);transform:perspective(1000px) rotateX(6deg);background:#3a1c0a}
 .sq{display:flex;align-items:center;justify-content:center;font-size:clamp(34px,8.4vw,62px);cursor:pointer;user-select:none;position:relative;overflow:hidden}
-.sq.l{background:linear-gradient(145deg,#ffffff,#e9e7e2 55%,#cfccc4)}
-.sq.d{background:linear-gradient(145deg,#3a3a3a,#141414 55%,#000)}
+.sq.l{background:linear-gradient(145deg,#f3dfae,#eed6a8 55%,#e2c78d)}
+.sq.d{background:linear-gradient(145deg,#6b3a1e,#542a13 55%,#46220f)}
 .sq.sel{box-shadow:inset 0 0 0 4px #00e5ff,inset 0 0 26px rgba(0,229,255,.85);z-index:2}
 .sq.hint{box-shadow:inset 0 0 0 4px rgba(0,229,255,.95),inset 0 0 30px rgba(0,229,255,.65)}.sq.hint:after{content:"";width:38%;height:38%;border-radius:50%;background:radial-gradient(circle,rgba(0,229,255,.95),rgba(0,145,190,.55));box-shadow:0 0 12px rgba(0,229,255,.9);position:absolute;z-index:3}
 .sq.hint.cap:after{width:88%;height:88%;background:transparent;border:5px solid rgba(255,45,85,.92);box-shadow:0 0 16px rgba(255,45,85,.85),inset 0 0 16px rgba(255,45,85,.5)}
@@ -29,7 +29,7 @@ input{background:#1c0b33;color:#fff;border:1px solid #00e5ff;border-radius:10px;
 .sq.l .coord{color:#111}.sq.d .coord{color:#fff}
 .piece{line-height:1;position:relative;z-index:2;transform:translateY(-2px)}
 .pw{color:#e6c88a;-webkit-text-stroke:1.8px #5e3f14;text-shadow:0 1px 0 #e8d9b8,0 3px 2px rgba(90,60,20,.65),0 6px 7px rgba(0,0,0,.55),0 0 14px rgba(255,240,200,.35)}
-.pb{color:#17120e;-webkit-text-stroke:1.6px #000;text-shadow:0 1px 0 rgba(255,215,140,.35),0 3px 2px rgba(0,0,0,.8),0 7px 8px rgba(0,0,0,.65)}
+.pb{color:#8a5a30;-webkit-text-stroke:1.6px #000;text-shadow:0 1px 0 rgba(255,215,140,.35),0 3px 2px rgba(0,0,0,.8),0 7px 8px rgba(0,0,0,.65)}
 #board3d{width:min(96vw,720px);margin:6px auto;border-radius:20px;overflow:hidden;background:radial-gradient(700px 420px at 50% 18%,#4a2a12,#1c0b33 72%);box-shadow:0 34px 70px rgba(0,0,0,.85),inset 0 0 0 2px rgba(233,199,102,.55)}
 #board3d canvas{width:100%;height:auto}
 .hand{display:flex;gap:9px;justify-content:center;flex-wrap:wrap;min-height:124px;margin:8px 0;align-items:flex-start}
@@ -613,17 +613,18 @@ function render(){if(!S)return;document.getElementById("status").textContent=(S.
  else g.innerHTML=renderTruco()}
 /* CHESS 3D (Three.js, piezas Staunton por torno/lathe) */
 let chessHints=[],chessFlip=false,chess3DOff=false;
-const C3={ready:false,failed:false,renderer:null,scene:null,camera:null,pieces:null,marks:null,squares:[],az:0,el:1.02,r:14.8,prev:null,anim:null,geo:{},mat:{}};
+const C3={ready:false,failed:false,renderer:null,scene:null,camera:null,pieces:null,marks:null,squares:[],az:0,el:1.24,r:15.2,prev:null,anim:null,geo:{},mat:{}};
 function renderChess(){const flip=me()===1;chessFlip=flip;let hints=[];
- if(sel!==null&&((me()===0&&S.turn==="w")||(me()===1&&S.turn==="b")))
-  hints=legalMoves(S,S.turn).filter(m=>m.from===sel).map(m=>m.to);
+ if(sel!==null&&S.board[sel])
+  hints=legalMoves(S,S.board[sel].c).filter(m=>m.from===sel).map(m=>m.to);
+ else if(sel!==null)sel=null;
  chessHints=hints;
  let h='<div class="score"><span>⚪ '+S.names[0]+' (blancas)</span><span>⚫ '+S.names[1]+' (negras)</span></div>';
  h+='<div id="board3d"'+(chess3DOff?' style="display:none"':'')+'></div>';
  h+='<div class="row" style="margin:2px 0 8px"><button class="ghost" onclick="resetCam3D()">🎥 Centrar vista</button>'
    +'<button class="ghost" onclick="toggle3D()">'+(chess3DOff?"♟ Ver en 3D":"Ver tablero clásico")+'</button></div>'
    +'<p style="text-align:center;color:#d9c8ff;margin:0 0 6px">Tocá una pieza y después la casilla destino · arrastrá para girar la vista · rueda/pellizco para acercar</p>';
- if(sel!==null&&hints.length)h+='<div class="turnbanner mine">♟ Movimientos posibles: '
+ if(sel!==null)h+='<div class="turnbanner mine">♟ Movimientos posibles: '+(hints.length?"":"(sin movimientos)")
   +[...new Set(hints)].map(sq=>"abcdefgh"[sq%8]+(8-((sq/8)|0))).join(" · ")+'</div>';
  h+='<div id="boardFallback"'+(chess3DOff?"":' style="display:none"')+'><div id="board">';
  for(let i=0;i<64;i++){const sq=flip?63-i:i,x=sq%8,y=(sq/8)|0,p=S.board[sq];
@@ -632,7 +633,7 @@ function renderChess(){const flip=me()===1;chessFlip=flip;let hints=[];
    +(p?'<span class="piece '+(p.c==="w"?"pw":"pb")+'">'+GLYPH[p.t]+'</span>':"")+'</div>'}
  return h+"</div></div>"}
 function toggle3D(){chess3DOff=!chess3DOff;render()}
-function resetCam3D(){C3.az=0;C3.el=1.02;C3.r=14.8}
+function resetCam3D(){C3.az=0;C3.el=1.24;C3.r=15.2}
 function woodTexture(base,dark){const cv=document.createElement("canvas");cv.width=cv.height=256;const g=cv.getContext("2d");
  g.fillStyle=base;g.fillRect(0,0,256,256);
  for(let i=0;i<70;i++){g.strokeStyle=dark;g.globalAlpha=0.05+Math.random()*0.13;g.lineWidth=1+Math.random()*2.4;g.beginPath();
@@ -729,7 +730,7 @@ function initChess3D(){
  const fill=new THREE.DirectionalLight(0xbfe6ff,0.55);fill.position.set(-7,6,-6);scene.add(fill);
  const warm=new THREE.PointLight(0xffb36b,0.55,40);warm.position.set(0,6,7);scene.add(warm);
  C3.mat.white=new THREE.MeshPhysicalMaterial({color:0xdfba7d,roughness:0.22,metalness:0.02,clearcoat:0.75,clearcoatRoughness:0.25});
- C3.mat.black=new THREE.MeshPhysicalMaterial({color:0x1d120b,roughness:0.20,metalness:0.05,clearcoat:0.85,clearcoatRoughness:0.20});
+ C3.mat.black=new THREE.MeshPhysicalMaterial({color:0x8a5a30,roughness:0.20,metalness:0.05,clearcoat:0.85,clearcoatRoughness:0.20});
  C3.mat.gold=new THREE.MeshStandardMaterial({color:0xd8af37,roughness:0.20,metalness:0.9});
  C3.mat.felt=new THREE.MeshStandardMaterial({color:0x6d1028,roughness:0.95});
  C3.mat.eye=new THREE.MeshStandardMaterial({color:0x0a0a0a,roughness:0.25});
@@ -739,12 +740,12 @@ function initChess3D(){
   new THREE.MeshStandardMaterial({map:plankTexture(),roughness:0.68}));
  table.position.y=-0.62;table.receiveShadow=true;scene.add(table);
  const frame=new THREE.Mesh(new THREE.BoxGeometry(9.7,0.42,9.7),
-  new THREE.MeshStandardMaterial({map:woodTexture("#341708","#120702"),roughness:0.55}));
+  new THREE.MeshStandardMaterial({map:woodTexture("#5a3317","#2e1708"),roughness:0.55}));
  frame.position.y=-0.21;frame.castShadow=true;frame.receiveShadow=true;scene.add(frame);
  const trim=new THREE.Mesh(new THREE.BoxGeometry(8.34,0.10,8.34),C3.mat.gold);
  trim.position.y=-0.045;trim.receiveShadow=true;scene.add(trim);
- const lightM=new THREE.MeshPhysicalMaterial({color:0xf8f6f0,roughness:0.28,clearcoat:0.5,clearcoatRoughness:0.3});
- const darkM=new THREE.MeshPhysicalMaterial({color:0x141210,roughness:0.28,clearcoat:0.5,clearcoatRoughness:0.3});
+ const lightM=new THREE.MeshPhysicalMaterial({color:0xeed6a8,roughness:0.28,clearcoat:0.5,clearcoatRoughness:0.3});
+ const darkM=new THREE.MeshPhysicalMaterial({color:0x542a13,roughness:0.28,clearcoat:0.5,clearcoatRoughness:0.3});
  const sqGeo=new THREE.BoxGeometry(0.985,0.12,0.985);
  for(let sq=0;sq<64;sq++){const x=sq%8,y=(sq/8)|0;
   const m=new THREE.Mesh(sqGeo,((x+y)%2)?darkM:lightM);
@@ -795,7 +796,7 @@ function pickSquare(e){const cv=C3.renderer.domElement,rect=cv.getBoundingClient
   if(d<bestD){bestD=d;best=sq}};
  if(sel!==null)for(const sq of chessHints)consider(sq,14);
  for(let sq=0;sq<64;sq++){const p=S.board[sq];
-  if(p&&p.c===myColor&&S.turn===myColor)consider(sq,0)}
+  if(p)consider(sq,0)}
  const thresh=Math.max(46,rect.width*0.085);
  if(best!==null&&bestD<thresh){clickSq(best);return}
  const nd=new THREE.Vector2((px/rect.width)*2-1,-(py/rect.height)*2+1);
@@ -848,12 +849,12 @@ function setupChess3D(){if(chess3DOff)return;
  }catch(err){C3.failed=true;box.style.display="none";
   const fb=document.getElementById("boardFallback");if(fb)fb.style.display="block";
   console.warn("Ajedrez 3D no disponible, tablero clásico:",err)}}
-function clickSq(sq){const myColor=me()===0?"w":"b";if(S.turn!==myColor||S.over)return;
- if(sel!==null){const m=legalMoves(S,myColor).find(x=>x.from===sel&&x.to===sq);
+function clickSq(sq){const myColor=me()===0?"w":"b";
+ if(!S.over&&S.turn===myColor&&sel!==null&&S.board[sel]&&S.board[sel].c===myColor){const m=legalMoves(S,myColor).find(x=>x.from===sel&&x.to===sq);
   if(m){let promo="q";if(m.promo){promo=(prompt("Coronación: q reina, r torre, b alfil, n caballo","q")||"q").toLowerCase();
     if(!"qrbn".includes(promo))promo="q"}
    sel=null;sendAction({move:{from:m.from,to:m.to},promo:promo});return}}
- const p=S.board[sq];sel=(p&&p.c===myColor)?sq:null;render()}
+ const p=S.board[sq];sel=(p&&sel!==sq)?sq:null;render()}
 function chipsHTML(amt){const cols=[[500,"#6a1b9a"],[100,"#161616"],[25,"#1e7a46"],[5,"#c62828"]];let h='<div class="chipstacks">',rest=amt;
  for(const c of cols){const n=Math.floor(rest/c[0]);rest%=c[0];if(!n)continue;
   h+='<div class="stackcol">'+('<span class="chip" style="background:'+c[1]+'">'+c[0]+'</span>').repeat(Math.min(n,8))
