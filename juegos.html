@@ -433,7 +433,7 @@ function woodTexture(base,dark){const cv=document.createElement("canvas");cv.wid
  for(let i=0;i<5;i++){const x=Math.random()*256,y=Math.random()*256;g.globalAlpha=0.16;g.strokeStyle=dark;
   g.beginPath();g.ellipse(x,y,10+Math.random()*16,4+Math.random()*5,0.2,0,7);g.stroke()}
  g.globalAlpha=1;const tx=new THREE.CanvasTexture(cv);tx.wrapS=tx.wrapT=THREE.RepeatWrapping;return tx}
-function latheGeo(key,pts){if(!C3.geo[key])C3.geo[key]=new THREE.LatheGeometry(pts.map(p=>new THREE.Vector2(p[0],p[1])),40);return C3.geo[key]}
+function latheGeo(key,pts){if(!C3.geo[key])C3.geo[key]=new THREE.LatheGeometry(pts.map(p=>new THREE.Vector2(p[0],p[1])),56);return C3.geo[key]}
 function basePts(r,h){return [[0.001,0],[r,0],[r,0.055],[r*0.86,0.09],[r*0.74,0.15],[r*0.62,h]]}
 function pieceGroup(t,c){
  const mat=c==="w"?C3.mat.white:C3.mat.black,acc=C3.mat.gold,felt=C3.mat.felt;
@@ -447,32 +447,35 @@ function pieceGroup(t,c){
  const tor=(r,tb)=>{const k="t"+r+"_"+tb;if(!C3.geo[k])C3.geo[k]=new THREE.TorusGeometry(r,tb,14,40);return C3.geo[k]};
  add(cyl(0.335,0.345,0.035),felt,0,0.018,0);
  if(t==="p"){
-  add(latheGeo("p",basePts(0.30,0.30).concat([[0.15,0.36],[0.205,0.40],[0.205,0.46],[0.13,0.50],[0.10,0.54]])),mat,0,0.03,0);
-  add(sph(0.175),mat,0,0.68,0);
+  add(latheGeo("p2",basePts(0.255,0.24).concat([[0.115,0.30],[0.10,0.40],[0.165,0.44],[0.165,0.49],[0.095,0.53],[0.075,0.56]])),mat,0,0.03,0);
+  add(tor(0.145,0.020),acc,0,0.50,0,Math.PI/2);
+  add(sph(0.145),mat,0,0.665,0);
  }else if(t==="r"){
-  add(latheGeo("r",basePts(0.33,0.34).concat([[0.20,0.44],[0.19,0.58],[0.24,0.63],[0.24,0.69],[0.20,0.72]])),mat,0,0.03,0);
-  add(cyl(0.265,0.245,0.24),mat,0,0.84,0);
-  add(tor(0.255,0.028),mat,0,0.96,0,Math.PI/2);
-  for(let i=0;i<6;i++){const a=i/6*Math.PI*2;add(box(0.13,0.13,0.11),mat,Math.cos(a)*0.20,1.00,Math.sin(a)*0.20,0,-a,0)}
+  add(latheGeo("r2",basePts(0.345,0.30).concat([[0.235,0.38],[0.215,0.52],[0.26,0.57],[0.26,0.63],[0.225,0.68]])),mat,0,0.03,0);
+  add(cyl(0.295,0.26,0.30),mat,0,0.84,0);
+  add(tor(0.285,0.030),acc,0,0.705,0,Math.PI/2);
+  add(cyl(0.20,0.20,0.035),C3.mat.slit,0,0.985,0);
+  for(let i=0;i<4;i++){const a=i/4*Math.PI*2+Math.PI/4;add(box(0.17,0.16,0.14),mat,Math.cos(a)*0.205,1.05,Math.sin(a)*0.205,0,-a,0)}
  }else if(t==="n"){
   add(latheGeo("n",basePts(0.33,0.30).concat([[0.24,0.36],[0.27,0.42],[0.27,0.48],[0.20,0.52]])),mat,0,0.03,0);
-  if(!C3.geo.knight){const s=new THREE.Shape();
-   const pts=[[-0.25,0],[0.22,0],[0.17,0.20],[0.02,0.30],[0.34,0.44],[0.38,0.58],[0.20,0.68],[0.12,0.86],[0.03,1.04],[-0.07,0.90],[-0.16,0.94],[-0.20,0.78],[-0.31,0.48],[-0.28,0.20]];
+  if(!C3.geo.knight2){const s=new THREE.Shape();
+   const pts=[[-0.27,0],[0.24,0],[0.20,0.14],[0.08,0.24],[0.16,0.34],[0.36,0.40],[0.43,0.47],[0.43,0.56],[0.34,0.63],[0.20,0.72],[0.16,0.84],[0.10,0.98],[0.06,1.10],[0.00,0.96],[-0.08,1.08],[-0.13,0.92],[-0.20,0.80],[-0.30,0.58],[-0.34,0.34],[-0.31,0.14]];
    s.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length;i++)s.lineTo(pts[i][0],pts[i][1]);s.closePath();
-   C3.geo.knight=new THREE.ExtrudeGeometry(s,{depth:0.30,bevelEnabled:true,bevelThickness:0.045,bevelSize:0.04,bevelSegments:3,steps:1});
-   C3.geo.knight.translate(0,0,-0.15)}
-  const horse=add(C3.geo.knight,mat,0,0.40,0);horse.scale.set(0.92,0.92,0.92);
+   C3.geo.knight2=new THREE.ExtrudeGeometry(s,{depth:0.26,bevelEnabled:true,bevelThickness:0.06,bevelSize:0.055,bevelSegments:4,steps:1,curveSegments:12});
+   C3.geo.knight2.translate(0,0,-0.13)}
+  const horse=add(C3.geo.knight2,mat,0,0.38,0);horse.scale.set(0.94,0.94,0.94);
   const eyeM=C3.mat.eye;
-  add(sph(0.032),eyeM,0.10,1.13,0.185);add(sph(0.032),eyeM,0.10,1.13,-0.185);
-  add(sph(0.026),eyeM,0.325,0.90,0.10);add(sph(0.026),eyeM,0.325,0.90,-0.10);
-  for(let i=0;i<4;i++)add(box(0.07,0.20,0.36),mat,-0.24+i*0.015,0.72+i*0.13,0,0,0,0.5-i*0.14);
+  add(sph(0.034),eyeM,0.13,1.16,0.175);add(sph(0.034),eyeM,0.13,1.16,-0.175);
+  add(sph(0.027),eyeM,0.38,0.85,0.09);add(sph(0.027),eyeM,0.38,0.85,-0.09);
+  for(let i=0;i<5;i++)add(box(0.065,0.22,0.34),mat,-0.27+i*0.028,0.70+i*0.115,0,0,0,0.55-i*0.13);
+  add(tor(0.27,0.022),acc,0,0.50,0,Math.PI/2);
   grp.rotation.y=(c==="w"?Math.PI/2:-Math.PI/2);
  }else if(t==="b"){
   add(latheGeo("b",basePts(0.325,0.40).concat([[0.17,0.52],[0.15,0.66],[0.215,0.72],[0.215,0.78],[0.14,0.84],[0.12,0.90]])),mat,0,0.03,0);
   const mitre=add(sph(0.225),mat,0,1.10,0);mitre.scale.set(0.92,1.42,0.92);
   const dir=c==="w"?-1:1;
   add(box(0.045,0.42,0.05),C3.mat.slit,0.02,1.14,dir*0.185,0,0,0.65);
-  add(sph(0.075),acc,0,1.47,0);
+  add(tor(0.20,0.024),acc,0,0.80,0,Math.PI/2);add(sph(0.075),acc,0,1.47,0);
  }else if(t==="q"){
   add(latheGeo("q",basePts(0.345,0.44).concat([[0.18,0.58],[0.155,0.76],[0.22,0.84],[0.22,0.90],[0.15,0.97],[0.17,1.06],[0.235,1.13],[0.235,1.20],[0.16,1.24]])),mat,0,0.03,0);
   add(tor(0.205,0.032),acc,0,1.24,0,Math.PI/2);
@@ -502,15 +505,15 @@ function initChess3D(){
  renderer.outputEncoding=THREE.sRGBEncoding;renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
  const scene=new THREE.Scene();
  const camera=new THREE.PerspectiveCamera(42,1.15,0.1,100);
- scene.add(new THREE.AmbientLight(0xfff2dd,0.55));
+ scene.add(new THREE.HemisphereLight(0xfff6e0,0x3a1e0e,0.75));
  const sun=new THREE.DirectionalLight(0xffe9c4,1.15);sun.position.set(6,12,5);sun.castShadow=true;
  sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-8;sun.shadow.camera.right=8;
  sun.shadow.camera.top=8;sun.shadow.camera.bottom=-8;sun.shadow.camera.far=32;sun.shadow.bias=-0.0004;scene.add(sun);
- const fill=new THREE.DirectionalLight(0xbfe6ff,0.35);fill.position.set(-7,6,-6);scene.add(fill);
+ const fill=new THREE.DirectionalLight(0xbfe6ff,0.55);fill.position.set(-7,6,-6);scene.add(fill);
  const warm=new THREE.PointLight(0xffb36b,0.55,40);warm.position.set(0,6,7);scene.add(warm);
- C3.mat.white=new THREE.MeshStandardMaterial({color:0xf2dfba,roughness:0.34,metalness:0.06});
- C3.mat.black=new THREE.MeshStandardMaterial({color:0x2b1a10,roughness:0.30,metalness:0.10});
- C3.mat.gold=new THREE.MeshStandardMaterial({color:0xc9a227,roughness:0.28,metalness:0.75});
+ C3.mat.white=new THREE.MeshPhysicalMaterial({color:0xf7e8c8,roughness:0.22,metalness:0.02,clearcoat:0.75,clearcoatRoughness:0.25});
+ C3.mat.black=new THREE.MeshPhysicalMaterial({color:0x1d120b,roughness:0.20,metalness:0.05,clearcoat:0.85,clearcoatRoughness:0.20});
+ C3.mat.gold=new THREE.MeshStandardMaterial({color:0xd8af37,roughness:0.20,metalness:0.9});
  C3.mat.felt=new THREE.MeshStandardMaterial({color:0x6d1028,roughness:0.95});
  C3.mat.eye=new THREE.MeshStandardMaterial({color:0x0a0a0a,roughness:0.25});
  C3.mat.slit=new THREE.MeshStandardMaterial({color:0x140b06,roughness:0.8});
@@ -519,12 +522,12 @@ function initChess3D(){
   new THREE.MeshStandardMaterial({map:woodTexture("#3a1c0a","#170a03"),roughness:0.72}));
  table.position.y=-0.62;table.receiveShadow=true;scene.add(table);
  const frame=new THREE.Mesh(new THREE.BoxGeometry(9.7,0.42,9.7),
-  new THREE.MeshStandardMaterial({map:woodTexture("#4a2410","#1d0c04"),roughness:0.55}));
+  new THREE.MeshStandardMaterial({map:woodTexture("#341708","#120702"),roughness:0.55}));
  frame.position.y=-0.21;frame.castShadow=true;frame.receiveShadow=true;scene.add(frame);
  const trim=new THREE.Mesh(new THREE.BoxGeometry(8.34,0.10,8.34),C3.mat.gold);
  trim.position.y=-0.045;trim.receiveShadow=true;scene.add(trim);
- const lightM=new THREE.MeshStandardMaterial({map:woodTexture("#eed3a1","#b98c4e"),roughness:0.48});
- const darkM=new THREE.MeshStandardMaterial({map:woodTexture("#8a5527","#47250e"),roughness:0.50});
+ const lightM=new THREE.MeshStandardMaterial({map:woodTexture("#f3dfae","#c49a58"),roughness:0.48});
+ const darkM=new THREE.MeshStandardMaterial({map:woodTexture("#7c451f","#3c1e0a"),roughness:0.50});
  const sqGeo=new THREE.BoxGeometry(0.985,0.12,0.985);
  for(let sq=0;sq<64;sq++){const x=sq%8,y=(sq/8)|0;
   const m=new THREE.Mesh(sqGeo,((x+y)%2)?darkM:lightM);
