@@ -19,14 +19,14 @@ input{background:#1c0b33;color:#fff;border:1px solid #00e5ff;border-radius:10px;
 .code{font-size:30px;letter-spacing:6px;font-weight:800;color:#00e5ff;text-align:center}
 #board{display:grid;grid-template-columns:repeat(8,1fr);width:min(94vw,600px);aspect-ratio:1;margin:14px auto;border:16px solid #3a1c0a;outline:3px solid #c9a227;outline-offset:-13px;border-radius:14px;box-shadow:0 30px 55px rgba(0,0,0,.8),inset 0 0 0 3px #c9a227,inset 0 0 34px rgba(0,0,0,.55);transform:perspective(1000px) rotateX(6deg);background:#3a1c0a}
 .sq{display:flex;align-items:center;justify-content:center;font-size:clamp(34px,8.4vw,62px);cursor:pointer;user-select:none;position:relative;overflow:hidden}
-.sq.l{background:repeating-linear-gradient(93deg,rgba(160,110,55,.14) 0 3px,transparent 3px 9px),linear-gradient(145deg,#f7e3bc,#e8c48c 55%,#dcb276)}
-.sq.d{background:repeating-linear-gradient(93deg,rgba(0,0,0,.22) 0 3px,transparent 3px 9px),linear-gradient(145deg,#a5663a,#7c4423 55%,#63331a)}
+.sq.l{background:linear-gradient(145deg,#ffffff,#e9e7e2 55%,#cfccc4)}
+.sq.d{background:linear-gradient(145deg,#3a3a3a,#141414 55%,#000)}
 .sq.sel{box-shadow:inset 0 0 0 4px #00e5ff,inset 0 0 26px rgba(0,229,255,.85);z-index:2}
-.sq.hint:after{content:"";width:30%;height:30%;border-radius:50%;background:radial-gradient(circle,rgba(0,229,255,.95),rgba(0,145,190,.55));box-shadow:0 0 12px rgba(0,229,255,.9);position:absolute;z-index:3}
+.sq.hint{box-shadow:inset 0 0 0 4px rgba(0,229,255,.95),inset 0 0 30px rgba(0,229,255,.65)}.sq.hint:after{content:"";width:38%;height:38%;border-radius:50%;background:radial-gradient(circle,rgba(0,229,255,.95),rgba(0,145,190,.55));box-shadow:0 0 12px rgba(0,229,255,.9);position:absolute;z-index:3}
 .sq.hint.cap:after{width:88%;height:88%;background:transparent;border:5px solid rgba(255,45,85,.92);box-shadow:0 0 16px rgba(255,45,85,.85),inset 0 0 16px rgba(255,45,85,.5)}
 .coord{position:absolute;font-size:11px;font-weight:800;opacity:.85;z-index:4;pointer-events:none;font-family:Georgia,serif}
 .coord.rank{top:2px;left:4px}.coord.file{bottom:2px;right:5px}
-.sq.l .coord{color:#7c4423}.sq.d .coord{color:#f7e3bc}
+.sq.l .coord{color:#111}.sq.d .coord{color:#fff}
 .piece{line-height:1;position:relative;z-index:2;transform:translateY(-2px)}
 .pw{color:#fff8ec;-webkit-text-stroke:1.6px #7a5a28;text-shadow:0 1px 0 #e8d9b8,0 3px 2px rgba(90,60,20,.65),0 6px 7px rgba(0,0,0,.55),0 0 14px rgba(255,240,200,.35)}
 .pb{color:#17120e;-webkit-text-stroke:1.6px #000;text-shadow:0 1px 0 rgba(255,215,140,.35),0 3px 2px rgba(0,0,0,.8),0 7px 8px rgba(0,0,0,.65)}
@@ -100,6 +100,8 @@ button.noquiero{background:linear-gradient(135deg,#c4001d,#7a1020);font-size:22p
 .hand .pc{animation:deal .45s ease both}
 .hand .pc:nth-child(2){animation-delay:.07s}.hand .pc:nth-child(3){animation-delay:.14s}.hand .pc:nth-child(4){animation-delay:.21s}.hand .pc:nth-child(5){animation-delay:.28s}.hand .pc:nth-child(6){animation-delay:.35s}.hand .pc:nth-child(7){animation-delay:.42s}.hand .pc:nth-child(8){animation-delay:.49s}
 @keyframes deal{from{transform:translateY(-26px) rotate(-4deg);opacity:0}to{transform:none;opacity:1}}
+.cantobanner{text-align:center;font-size:clamp(30px,7vw,52px);font-weight:900;letter-spacing:1px;color:#ffd94d;text-shadow:0 0 26px rgba(255,47,214,.95),0 4px 0 #7a1020;margin:10px 0;animation:winpop .55s ease}
+.cantobanner small{display:block;font-size:17px;color:#fff;letter-spacing:0}
 @media(max-width:640px){.pc{width:66px;height:94px}.pc.small{width:52px;height:75px}.hand{min-height:100px}h1{font-size:26px}}
 </style></head><body>
 <h1>♟ INTENSA JUEGOS 🃏</h1><p class="sub">Cé vs Lali · en vivo, en tiempo real</p>
@@ -250,38 +252,57 @@ function cmpScore(a,b){for(let i=0;i<Math.max(a.length,b.length);i++){const d=(a
 const HANDNAMES=["Carta alta","Par","Doble par","Trío","Escalera","Color","Full","Póker","Escalera de color"];
 function pokerInit(names){const st={game:"poker",names:names,stacks:[1000,1000],dealer:0,msg:"",over:""};pokerHand(st);return st}
 function pokerHand(st){if(st.stacks[0]<=0||st.stacks[1]<=0){st.over="¡"+(st.stacks[0]>0?st.names[0]:st.names[1])+" se quedó con todas las fichas!";st.phase="over";return}
- st.deck=frenchDeck();st.hole=[st.deck.splice(0,2),st.deck.splice(0,2)];st.board=[];st.pot=0;st.bets=[0,0];st.folded=[false,false];
- st.phase="preflop";st.acted=[false,false];
- const sb=st.dealer,bb=1-st.dealer;postBlind(st,sb,10);postBlind(st,bb,20);st.toAct=sb;st.showdown=false;
+ st.deck=frenchDeck();st.hole=[st.deck.splice(0,2),st.deck.splice(0,2)];st.board=[];st.pot=0;st.bets=[0,0];st.committed=[0,0];st.folded=[false,false];
+ st.phase="preflop";st.acted=[false,false];st.lastRaise=20;st.raiseLocked=false;st.showdown=false;st.sidePotNote="";
+ const sb=st.dealer,bb=1-st.dealer;postBlind(st,sb,10);postBlind(st,bb,20);st.toAct=sb;
  st.msg="Mano nueva · ciega chica "+st.names[sb]+" (10), grande "+st.names[bb]+" (20). Habla "+st.names[sb]}
-function postBlind(st,p,amt){amt=Math.min(amt,st.stacks[p]);st.stacks[p]-=amt;st.bets[p]+=amt;st.pot+=amt}
+function postBlind(st,p,amt){amt=Math.min(amt,st.stacks[p]);st.stacks[p]-=amt;st.bets[p]+=amt;st.committed[p]+=amt;st.pot+=amt}
+function pokerMinRaiseTo(st,p){const o=1-p,toCall=Math.max(0,st.bets[o]-st.bets[p]);
+ return Math.min(st.stacks[p],toCall+st.lastRaise)}
 function pokerAct(st,p,act,amt){if(st.phase==="over"||st.phase==="showdown"||p!==st.toAct)return false;const o=1-p;
  const toCall=st.bets[o]-st.bets[p];
- if(act==="fold"){st.folded[p]=true;st.stacks[o]+=st.pot;st.msg=st.names[p]+" se retira. "+st.names[o]+" gana "+st.pot;st.pot=0;st.phase="showdown";st.showdown=false;return true}
- if(act==="call"||act==="check"){const pay=Math.min(Math.max(toCall,0),st.stacks[p]);st.stacks[p]-=pay;st.bets[p]+=pay;st.pot+=pay;st.acted[p]=true}
- else if(act==="raise"){amt=Math.max(amt||40,toCall+20);const pay=Math.min(amt,st.stacks[p]);if(pay<=toCall&&st.stacks[p]>toCall)return false;
-  st.stacks[p]-=pay;st.bets[p]+=pay;st.pot+=pay;st.acted[p]=true;st.acted[o]=false}
+ if(act==="fold"){if(toCall<=0)return false;st.folded[p]=true;st.stacks[o]+=st.pot;
+  st.msg=st.names[p]+" se retira. "+st.names[o]+" gana "+st.pot;st.pot=0;st.phase="showdown";st.showdown=false;return true}
+ if(act==="check"){if(toCall>0)return false;st.acted[p]=true}
+ else if(act==="call"){if(toCall<=0)return false;const pay=Math.min(toCall,st.stacks[p]);
+  st.stacks[p]-=pay;st.bets[p]+=pay;st.committed[p]+=pay;st.pot+=pay;st.acted[p]=true}
+ else if(act==="raise"){if(st.raiseLocked)return false;
+  amt=Math.floor(amt||0);const minTo=pokerMinRaiseTo(st,p);
+  if(amt<minTo)return false;const pay=Math.min(amt,st.stacks[p]);
+  if(pay<=toCall)return false;
+  const inc=pay-toCall;
+  st.stacks[p]-=pay;st.bets[p]+=pay;st.committed[p]+=pay;st.pot+=pay;st.acted[p]=true;st.acted[o]=false;
+  if(inc>=st.lastRaise)st.lastRaise=inc;else st.raiseLocked=true}
  else return false;
- const allin=st.stacks[0]===0||st.stacks[1]===0;
- if(st.bets[0]===st.bets[1]&&st.acted[0]&&st.acted[1]||allin&&(st.bets[0]===st.bets[1]||st.stacks[p]===0))return pokerNext(st);
+ const settled=st.bets[0]===st.bets[1]&&st.acted[0]&&st.acted[1];
+ const allinSettled=(st.stacks[0]===0||st.stacks[1]===0)&&(st.acted[0]&&st.acted[1]||st.stacks[o]===0);
+ if(settled||allinSettled)return pokerNext(st);
  st.toAct=o;st.msg="Habla "+st.names[o]+(st.bets[p]>st.bets[o]?" · para igualar: "+(st.bets[p]-st.bets[o]):"");return true}
-function pokerNext(st){st.bets=[0,0];st.acted=[false,false];
+function pokerRefundExcess(st){
+ const d=st.committed[0]-st.committed[1];if(!d)return 0;
+ const big=d>0?0:1,amt=Math.abs(d);st.stacks[big]+=amt;st.pot-=amt;st.committed[big]-=amt;
+ st.sidePotNote="Excedente no igualado devuelto a "+st.names[big]+": "+amt;return amt}
+function pokerNext(st){st.bets=[0,0];st.acted=[false,false];st.lastRaise=20;st.raiseLocked=false;
  const deal=n=>{st.deck.pop();st.board.push.apply(st.board,st.deck.splice(0,n))};
+ if(st.stacks[0]===0||st.stacks[1]===0){pokerRefundExcess(st);
+  while(st.board.length<5)deal(st.board.length===0?3:1);return pokerShowdown(st)}
  if(st.phase==="preflop"){st.phase="flop";deal(3)}else if(st.phase==="flop"){st.phase="turn";deal(1)}
  else if(st.phase==="turn"){st.phase="river";deal(1)}
  else if(st.phase==="river")return pokerShowdown(st);
- if(st.stacks[0]===0||st.stacks[1]===0){while(st.board.length<5)deal(st.board.length===0?3:1);return pokerShowdown(st)}
  st.toAct=1-st.dealer;st.msg=st.phase.toUpperCase()+" · habla "+st.names[st.toAct];return true}
-function pokerShowdown(st){st.phase="showdown";st.showdown=true;
+function pokerShowdown(st){pokerRefundExcess(st);st.phase="showdown";st.showdown=true;
  const a=eval7(st.hole[0].concat(st.board)),b=eval7(st.hole[1].concat(st.board)),c=cmpScore(a,b);
  let txt;if(c>0){st.stacks[0]+=st.pot;txt=st.names[0]+" gana "+st.pot+" con "+HANDNAMES[a[0]]}
  else if(c<0){st.stacks[1]+=st.pot;txt=st.names[1]+" gana "+st.pot+" con "+HANDNAMES[b[0]]}
- else{st.stacks[0]+=Math.floor(st.pot/2);st.stacks[1]+=st.pot-Math.floor(st.pot/2);txt="Empate, se reparten el pozo"}
- st.msg=txt+" · "+st.names[0]+": "+HANDNAMES[a[0]]+" / "+st.names[1]+": "+HANDNAMES[b[0]];st.pot=0;return true}
+ else{const odd=st.pot%2;st.stacks[0]+=Math.floor(st.pot/2)+(st.dealer===0?odd:0);
+  st.stacks[1]+=Math.floor(st.pot/2)+(st.dealer===1?odd:0);txt="Empate, se reparten el pozo"}
+ st.msg=txt+" · "+st.names[0]+": "+HANDNAMES[a[0]]+" / "+st.names[1]+": "+HANDNAMES[b[0]]
+  +(st.sidePotNote?" · "+st.sidePotNote:"");st.pot=0;return true}
 function pokerBot(st){if(st.toAct!==1||st.phase==="showdown"||st.phase==="over")return;
  const toCall=st.bets[0]-st.bets[1],strength=st.hole[1].reduce((s,c)=>s+c.r,0);
  if(toCall>120&&strength<18)return pokerAct(st,1,"fold");
- if(Math.random()<0.18&&st.stacks[1]>80)return pokerAct(st,1,"raise",toCall+40);
+ if(!st.raiseLocked&&Math.random()<0.18&&st.stacks[1]>80)
+  return pokerAct(st,1,"raise",Math.max(pokerMinRaiseTo(st,1),toCall+40));
  return pokerAct(st,1,toCall>0?"call":"check")}
 /* CHINCHON */
 function meldsOf(hand){const melds=[];const byRank={},bySuit={};
@@ -296,30 +317,64 @@ function deadwood(hand){let best=hand.reduce((s,c)=>s+Math.min(c.r,10),0);const 
  function rec(used,covered){best=Math.min(best,hand.reduce((s,c,i)=>s+(covered.includes(i)?0:Math.min(c.r,10)),0));
   for(const m of melds){if(m.some(i=>covered.includes(i)))continue;rec(used+1,covered.concat(m))}}
  rec(0,[]);return best}
-function chinchonInit(names){const st={game:"chinchon",names:names,scores:[0,0],dealer:0,msg:"",over:""};chinchonRound(st);return st}
+function isChinchon(hand){if(hand.length!==7)return false;const order=[1,2,3,4,5,6,7,10,11,12];
+ if(!hand.every(c=>c.s===hand[0].s))return false;
+ const idx=hand.map(c=>order.indexOf(c.r)).sort((a,b)=>a-b);
+ return idx.every((v,i)=>i===0||v===idx[i-1]+1)}
+function layoffDeadwood(closerHand,oppHand){
+ let rest=oppHand.slice();const melds=meldsOf(closerHand).map(m=>m.map(i=>closerHand[i]));
+ const order=[1,2,3,4,5,6,7,10,11,12];let changed=true;
+ while(changed){changed=false;
+  for(let i=0;i<rest.length;i++){const c=rest[i];let fits=false;
+   for(const m of melds){
+    if(m.every(x=>x.r===c.r)&&m.length<4)fits=true;
+    if(m.every(x=>x.s===c.s)){const idx=m.map(x=>order.indexOf(x.r));
+     if(order.indexOf(c.r)===Math.min.apply(null,idx)-1||order.indexOf(c.r)===Math.max.apply(null,idx)+1)fits=true}
+    if(fits){m.push(c);break}}
+   if(fits){rest.splice(i,1);changed=true;break}}}
+ return deadwood(rest)}
+function chinchonInit(names){const st={game:"chinchon",names:names,scores:[0,0],dealer:0,msg:"",over:"",reenganche:[false,false]};chinchonRound(st);return st}
 function chinchonRound(st){st.deck=spanishDeck();st.hands=[st.deck.splice(0,7),st.deck.splice(0,7)];
  st.discard=[st.deck.pop()];st.turn=1-st.dealer;st.phase="draw";st.reveal=false;
  st.msg="Ronda nueva · roba "+st.names[st.turn]}
 function chinchonAct(st,p,act,idx){if(st.over||p!==st.turn)return false;
- if(act==="drawDeck"&&st.phase==="draw"){if(!st.deck.length){st.deck=shuffle(st.discard.splice(0,st.discard.length-1))}st.hands[p].push(st.deck.pop());st.phase="discard";st.msg=st.names[p]+" robó del mazo · descartá una carta";return true}
- if(act==="drawDiscard"&&st.phase==="draw"){st.hands[p].push(st.discard.pop());st.phase="discard";st.msg=st.names[p]+" levantó del descarte · descartá una";return true}
- if((act==="discard"||act==="close")&&st.phase==="discard"){const hand=st.hands[p];if(idx<0||idx>=hand.length)return false;
+ if(act==="drawDeck"&&st.phase==="draw"){
+  if(!st.deck.length){if(st.discard.length<=1){st.phase="roundEnd";st.reveal=true;
+    st.msg="Se acabó el mazo: ronda anulada, nadie suma";return true}
+   st.deck=shuffle(st.discard.splice(0,st.discard.length-1))}
+  st.hands[p].push(st.deck.pop());st.phase="discard";st.msg=st.names[p]+" robó del mazo · descartá una carta";return true}
+ if(act==="drawDiscard"&&st.phase==="draw"){st.hands[p].push(st.discard.pop());st.phase="discard";
+  st.msg=st.names[p]+" levantó del descarte · descartá una";return true}
+ if((act==="discard"||act==="close")&&st.phase==="discard"){const hand=st.hands[p];
+  if(idx<0||idx>=hand.length)return false;
   const rest=hand.filter((_,i)=>i!==idx),dw=deadwood(rest);
-  if(act==="close"&&dw>5){st.msg="Para cerrar necesitás quedar con 5 puntos o menos sueltos (tenés "+dw+")";return true}
+  if(act==="close"&&!isChinchon(rest)&&dw>5){
+   st.msg="Para cerrar necesitás quedar con 5 puntos o menos sueltos (tenés "+dw+")";return true}
   st.discard.push(hand.splice(idx,1)[0]);
   if(act==="close")return chinchonClose(st,p,dw);
   st.turn=1-p;st.phase="draw";st.msg="Roba "+st.names[st.turn];return true}
  return false}
-function chinchonClose(st,p,dw){const o=1-p,odw=deadwood(st.hands[o]);st.reveal=true;st.phase="roundEnd";
+function chinchonClose(st,p,dw){const o=1-p;st.reveal=true;st.phase="roundEnd";
+ if(isChinchon(st.hands[p])){st.over="¡CHINCHÓN! "+st.names[p]+" gana la partida con escalera de 7";
+  st.msg=st.over;st.dealer=1-st.dealer;return true}
+ const odw=layoffDeadwood(st.hands[p],st.hands[o]);
  st.scores[p]+=dw===0?-10:dw;st.scores[o]+=odw;
- st.msg=st.names[p]+" cerró con "+dw+" · "+st.names[o]+" suma "+odw+". Puntaje: "+st.names[0]+" "+st.scores[0]+" — "+st.names[1]+" "+st.scores[1];
- if(st.scores[0]>=100||st.scores[1]>=100)st.over="¡"+(st.scores[0]<st.scores[1]?st.names[0]:st.names[1])+" gana el chinchón!";
+ st.msg=st.names[p]+" cerró con "+dw+(dw===0?" (¡cierre perfecto, resta 10!)":"")
+  +" · "+st.names[o]+" suma "+odw+" (acomodando sobre tus juegos)"
+  +". Puntaje: "+st.names[0]+" "+st.scores[0]+" — "+st.names[1]+" "+st.scores[1];
+ if(st.scores[0]>=100||st.scores[1]>=100){
+  const loser=st.scores[0]>=100&&st.scores[1]>=100?(st.scores[0]>st.scores[1]?0:1):(st.scores[0]>=100?0:1);
+  const other=1-loser;
+  if(!st.reenganche[loser]&&st.scores[other]<100){st.reenganche[loser]=true;
+   st.scores[loser]=st.scores[other];
+   st.msg+=" · ¡"+st.names[loser]+" se reengancha con "+st.scores[loser]+" puntos!"}
+  else st.over="¡"+st.names[other]+" gana el chinchón!"}
  st.dealer=1-st.dealer;return true}
 function chinchonBot(st){if(st.turn!==1||st.over||st.phase==="roundEnd")return;
- if(st.phase==="draw"){const top=st.discard[st.discard.length-1];
-  const withTop=deadwood(st.hands[1].concat([top]).slice(0,7));
-  return chinchonAct(st,1,Math.random()<0.35?"drawDiscard":"drawDeck")}
- let bestIdx=0,bestDw=999;st.hands[1].forEach((c,i)=>{const dw=deadwood(st.hands[1].filter((_,j)=>j!==i));if(dw<bestDw){bestDw=dw;bestIdx=i}});
+ if(st.phase==="draw")return chinchonAct(st,1,Math.random()<0.35?"drawDiscard":"drawDeck");
+ let bestIdx=0,bestDw=999;st.hands[1].forEach((c,i)=>{
+  const rest=st.hands[1].filter((_,j)=>j!==i),dw=isChinchon(rest)?-99:deadwood(rest);
+  if(dw<bestDw){bestDw=dw;bestIdx=i}});
  return chinchonAct(st,1,bestDw<=5?"close":"discard",bestIdx)}
 /* TRUCO */
 function trucoPower(c){const key=c.r+"-"+c.s;
@@ -331,37 +386,113 @@ function trucoPower(c){const key=c.r+"-"+c.s;
 function envidoVal(hand){let best=0;for(const c of hand)best=Math.max(best,c.r>=10?0:c.r);
  for(let i=0;i<3;i++)for(let j=i+1;j<3;j++)if(hand[i].s===hand[j].s)
   best=Math.max(best,20+(hand[i].r>=10?0:hand[i].r)+(hand[j].r>=10?0:hand[j].r));return best}
-function trucoInit(names){const st={game:"truco",names:names,scores:[0,0],mano:0,msg:"",over:""};trucoHand(st);return st}
+function florVal(hand){if(hand.length!==3||!hand.every(c=>c.s===hand[0].s))return null;
+ return 20+hand.reduce((s,c)=>s+(c.r>=10?0:c.r),0)}
+function faltaStake(st){const lead=Math.max(st.scores[0],st.scores[1]);
+ return lead<15?15:30-lead}
+function trucoInit(names){const st={game:"truco",names:names,scores:[0,0],mano:0,msg:"",over:"",canto:null};trucoHand(st);return st}
 function trucoHand(st){st.deck=spanishDeck();st.hands=[st.deck.splice(0,3),st.deck.splice(0,3)];
- st.played=[[],[]];st.tricks=[];st.turn=st.mano;st.trucoPts=1;st.trucoCalled=false;st.envidoDone=false;st.pending=null;st.phase="play";st.revealEnvido=false;
+ st.envidoVals=[envidoVal(st.hands[0]),envidoVal(st.hands[1])];
+ st.florVals=[florVal(st.hands[0]),florVal(st.hands[1])];
+ st.played=[[],[]];st.tricks=[];st.turn=st.mano;
+ st.trucoLevel=0;st.trucoPts=1;st.trucoOwner=null;st.trucoCalled=false;
+ st.envidoDone=false;st.florDone=false;st.pending=null;st.pendingStack=[];st.phase="play";st.canto=null;
  st.msg="Mano de "+st.names[st.mano]+" · juega "+st.names[st.turn]}
-function trucoWinner(st){const w=st.tricks;if(w.length>=2){if(w[0]!==null&&w[0]===w[1])return w[0];
-  if(w[0]===null&&w[1]!==null)return w[1];if(w[1]===null&&w[0]!==null)return w[0]}
- if(w.length===3){const c=[0,0];w.forEach(x=>{if(x!==null)c[x]++});if(c[0]!==c[1])return c[0]>c[1]?0:1;return st.mano}
+function trucoWinner(st){const w=st.tricks;
+ if(w.length>=2&&w[0]!==null&&(w[1]===w[0]||w[1]===null))return w[0];
+ if(w.length>=2&&w[0]===null&&w[1]!==null)return w[1];
+ if(w.length===3){
+  if(w[0]!==null&&w[2]===null)return w[0];
+  const c=[0,0];w.forEach(x=>{if(x!==null)c[x]++});
+  if(c[0]!==c[1])return c[0]>c[1]?0:1;
+  return st.mano}
  return null}
-function trucoEndHand(st,winner,pts,why){st.scores[winner]+=pts;st.phase="handEnd";
+function trucoCheckOver(st){const w=st.scores[0]>=30?0:(st.scores[1]>=30?1:null);
+ if(w!==null&&!st.over)st.over="¡"+st.names[w]+" gana el truco a 30!";return w}
+function trucoEndHand(st,winner,pts,why){st.scores[winner]+=pts;st.phase="handEnd";st.pending=null;st.pendingStack=[];
  st.msg=why+" · "+st.names[winner]+" suma "+pts+". Puntaje: "+st.names[0]+" "+st.scores[0]+" — "+st.names[1]+" "+st.scores[1];
- if(st.scores[winner]>=30)st.over="¡"+st.names[winner]+" gana el truco a 30!";
- st.mano=1-st.mano;return true}
+ trucoCheckOver(st);st.mano=1-st.mano;return true}
+function canto(st,p,text){st.canto={text:text,by:p,ts:Date.now()}}
+function envidoStakeFor(st,kind,chain){if(kind==="falta")return faltaStake(st);
+ if(kind==="real")return chain+3;return chain+2}
 function trucoAct(st,p,act,idx){if(st.over||st.phase==="handEnd")return false;
- if(st.pending){if(p!==st.pending.to)return false;const from=st.pending.from,kind=st.pending.kind;st.pending=null;
-  if(act==="accept"){if(kind==="envido"){st.revealEnvido=true;const a=envidoVal(st.hands[0]),b=envidoVal(st.hands[1]);
-     let w=a===b?st.mano:(a>b?0:1);st.scores[w]+=2;st.envidoDone=true;
-     st.msg="Envido: "+st.names[0]+" "+a+" · "+st.names[1]+" "+b+" → suma 2 "+st.names[w];
-     if(st.scores[w]>=30)st.over="¡"+st.names[w]+" gana el truco a 30!";return true}
-    st.trucoPts=2;st.trucoCalled=true;st.msg="¡Truco aceptado! La mano vale 2";return true}
-  if(act==="reject"){if(kind==="envido"){st.scores[from]+=1;st.envidoDone=true;st.msg="Envido rechazado · suma 1 "+st.names[from];
-     if(st.scores[from]>=30)st.over="¡"+st.names[from]+" gana el truco a 30!";return true}
-   return trucoEndHand(st,from,1,"Truco rechazado")}
-  return false}
+ if(st.pending){
+  if(p!==st.pending.to)return false;
+  const pend=st.pending;
+  if(pend.kind==="truco"&&(act==="envido"||act==="real"||act==="falta")
+     &&!st.envidoDone&&st.played[p].length===0){
+   st.pendingStack.push(pend);st.pending=null;st.envidoPrimero=true;
+   const r=trucoAct(st,p,act,idx);st.envidoPrimero=false;return r}
+  if(pend.kind==="envido"&&(act==="envido"||act==="real"||act==="falta")){
+   const order={envido:1,real:2,falta:3};
+   if(order[act]<order[pend.stage])return false;
+   if(act==="envido"&&pend.stage==="envido"&&pend.chain>=2)return false;
+   if(act==="real"&&pend.stage==="real")return false;
+   const stake=envidoStakeFor(st,act,pend.stake);
+   canto(st,p,act==="falta"?"¡FALTA ENVIDO!":act==="real"?"¡REAL ENVIDO!":"¡ENVIDO!");
+   st.pending={kind:"envido",stage:act,from:p,to:1-p,stake:stake,prevStake:pend.stake,chain:pend.chain+1};
+   st.msg=st.canto.text+" canta "+st.names[p]+" · en juego "+stake+" · responde "+st.names[1-p];return true}
+  if(pend.kind==="truco"&&act==="truco"&&pend.level<3){
+   const lvl=pend.level+1;
+   canto(st,p,lvl===2?"¡RETRUCO!":"¡VALE CUATRO!");
+   st.pending={kind:"truco",level:lvl,from:p,to:1-p};
+   st.msg=st.canto.text+" canta "+st.names[p]+" · responde "+st.names[1-p];return true}
+  if(act!=="accept"&&act!=="reject")return false;
+  st.pending=null;
+  if(pend.kind==="envido"){
+   st.envidoDone=true;
+   if(act==="accept"){canto(st,p,"¡QUIERO!");
+    const a=st.envidoVals[0],b=st.envidoVals[1],w=a===b?st.mano:(a>b?0:1);
+    st.scores[w]+=pend.stake;
+    st.msg="Envido: "+st.names[0]+" "+a+" · "+st.names[1]+" "+b+" → suma "+pend.stake+" "+st.names[w];
+    trucoCheckOver(st)}
+   else{canto(st,p,"No quiero");st.scores[pend.from]+=pend.prevStake;
+    st.msg="Envido no querido · suma "+pend.prevStake+" "+st.names[pend.from];
+    trucoCheckOver(st)}
+   if(!st.over&&st.pendingStack.length){st.pending=st.pendingStack.pop();
+    st.msg+=" · sigue el ¡TRUCO! · responde "+st.names[st.pending.to]}
+   return true}
+  if(pend.kind==="flor"){
+   st.florDone=true;st.envidoDone=true;
+   if(act==="accept"){canto(st,p,"¡QUIERO!");
+    const a=st.florVals[0],b=st.florVals[1],w=a===b?st.mano:(a>b?0:1);
+    st.scores[w]+=pend.stake;
+    st.msg="Flor: "+st.names[0]+" "+a+" · "+st.names[1]+" "+b+" → suma "+pend.stake+" "+st.names[w]}
+   else{canto(st,p,"No quiero");st.scores[pend.from]+=pend.prevStake;
+    st.msg="Contraflor no querida · suma "+pend.prevStake+" "+st.names[pend.from]}
+   trucoCheckOver(st);return true}
+  if(act==="accept"){canto(st,p,"¡QUIERO!");
+   st.trucoLevel=pend.level;st.trucoPts=pend.level+1;st.trucoCalled=true;st.trucoOwner=p;
+   st.msg="¡Quiero! La mano vale "+st.trucoPts+" · juega "+st.names[st.turn];return true}
+  canto(st,p,"No quiero");
+  return trucoEndHand(st,pend.from,pend.level,"Truco no querido")}
+ if(act==="flor"){if(st.florDone||st.florVals[p]===null||st.played[p].length>0)return false;
+  canto(st,p,"¡FLOR!");
+  if(st.florVals[1-p]===null){st.florDone=true;st.envidoDone=true;st.scores[p]+=3;
+   st.msg="¡Flor! de "+st.names[p]+" ("+st.florVals[p]+") · suma 3";trucoCheckOver(st);return true}
+  st.pending={kind:"flor",from:p,to:1-p,stake:6,prevStake:4};
+  st.msg="¡Flor! canta "+st.names[p]+" · ¡contraflor en juego! responde "+st.names[1-p];return true}
+ if(act==="envido"||act==="real"||act==="falta"){
+  if(st.envidoDone||st.played[p].length>0||(p!==st.turn&&!st.envidoPrimero))return false;
+  const stake=envidoStakeFor(st,act,0);
+  canto(st,p,act==="falta"?"¡FALTA ENVIDO!":act==="real"?"¡REAL ENVIDO!":"¡ENVIDO!");
+  st.pending={kind:"envido",stage:act,from:p,to:1-p,stake:stake,prevStake:1,chain:1};
+  st.msg=st.canto.text+" canta "+st.names[p]+" · en juego "+stake+" · responde "+st.names[1-p];return true}
+ if(act==="truco"){
+  const lvl=st.trucoLevel+1;if(lvl>3)return false;
+  if(st.trucoLevel>0&&st.trucoOwner!==p)return false;
+  if(st.trucoLevel===0&&p!==st.turn)return false;
+  canto(st,p,lvl===1?"¡TRUCO!":lvl===2?"¡RETRUCO!":"¡VALE CUATRO!");
+  st.pending={kind:"truco",level:lvl,from:p,to:1-p};
+  st.msg=st.canto.text+" canta "+st.names[p]+" · responde "+st.names[1-p];return true}
+ if(act==="mazo"){if(p!==st.turn)return false;canto(st,p,"Me voy al mazo");
+  return trucoEndHand(st,1-p,st.trucoPts,st.names[p]+" se fue al mazo")}
  if(p!==st.turn)return false;
- if(act==="envido"&&!st.envidoDone&&st.played[0].length===0&&st.played[1].length===0){
-  st.pending={kind:"envido",from:p,to:1-p};st.msg="¡Envido! canta "+st.names[p]+" · responde "+st.names[1-p];return true}
- if(act==="truco"&&!st.trucoCalled){st.pending={kind:"truco",from:p,to:1-p};st.msg="¡Truco! canta "+st.names[p]+" · responde "+st.names[1-p];return true}
  if(act==="play"){const hand=st.hands[p];if(idx<0||idx>=hand.length)return false;
   st.played[p].push(hand.splice(idx,1)[0]);
   const t=st.tricks.length;
-  if(st.played[0].length>t&&st.played[1].length>t){const a=trucoPower(st.played[0][t]),b=trucoPower(st.played[1][t]);
+  if(st.played[0].length>t&&st.played[1].length>t){
+   const a=trucoPower(st.played[0][t]),b=trucoPower(st.played[1][t]);
    st.tricks.push(a===b?null:(a>b?0:1));
    const w=trucoWinner(st);
    if(w!==null)return trucoEndHand(st,w,st.trucoPts,"Fin de la mano");
@@ -370,10 +501,28 @@ function trucoAct(st,p,act,idx){if(st.over||st.phase==="handEnd")return false;
   st.turn=1-p;st.msg="Juega "+st.names[st.turn];return true}
  return false}
 function trucoBot(st){if(st.over||st.phase==="handEnd")return;
- if(st.pending&&st.pending.to===1)return trucoAct(st,1,Math.random()<0.65?"accept":"reject");
- if(st.turn!==1||st.pending)return;
- if(!st.envidoDone&&envidoVal(st.hands[1])>=27&&Math.random()<0.7)return trucoAct(st,1,"envido");
- if(!st.trucoCalled&&st.hands[1].some(c=>trucoPower(c)>=12)&&Math.random()<0.5)return trucoAct(st,1,"truco");
+ if(st.pending&&st.pending.to===1){
+  const pend=st.pending;
+  if(pend.kind==="envido"){
+   if(st.envidoVals[1]>=30&&pend.stage!=="falta"&&Math.random()<0.5)
+    return trucoAct(st,1,st.envidoVals[1]>=32?"falta":"real");
+   return trucoAct(st,1,st.envidoVals[1]>=24||Math.random()<0.3?"accept":"reject")}
+  if(pend.kind==="flor")return trucoAct(st,1,Math.random()<0.7?"accept":"reject");
+  if(pend.level<3&&st.hands[1].some(c=>trucoPower(c)>=13)&&Math.random()<0.4)
+   return trucoAct(st,1,"truco");
+  return trucoAct(st,1,Math.random()<0.65?"accept":"reject")}
+ if(st.pending)return;
+ if(st.florVals[1]!==null&&!st.florDone&&st.played[1].length===0)return trucoAct(st,1,"flor");
+ if(st.turn!==1){
+  if(st.trucoOwner===1&&st.trucoLevel>0&&st.trucoLevel<3
+     &&st.hands[1].some(c=>trucoPower(c)>=13)&&Math.random()<0.4)return trucoAct(st,1,"truco");
+  return}
+ if(!st.envidoDone&&st.played[1].length===0&&st.envidoVals[1]>=27&&Math.random()<0.7)
+  return trucoAct(st,1,st.envidoVals[1]>=32?"real":"envido");
+ if(st.trucoLevel===0&&st.hands[1].some(c=>trucoPower(c)>=12)&&Math.random()<0.5)
+  return trucoAct(st,1,"truco");
+ if(st.trucoOwner===1&&st.trucoLevel>0&&st.trucoLevel<3
+    &&st.hands[1].some(c=>trucoPower(c)>=13)&&Math.random()<0.5)return trucoAct(st,1,"truco");
  let idx=0;st.hands[1].forEach((c,i)=>{if(trucoPower(c)<trucoPower(st.hands[1][idx]))idx=i});
  return trucoAct(st,1,"play",idx)}
 /* SYNC: host authoritative */
@@ -382,7 +531,7 @@ function initState(game,names){if(game==="ajedrez")return chessInit(names);if(ga
 function filtered(st,forPlayer){const c=clone(st);
  if(c.game==="poker"&&!c.showdown&&c.phase!=="over"){c.hole[1-forPlayer]=[null,null];delete c.deck}
  if(c.game==="chinchon"&&!c.reveal){c.hands[1-forPlayer]=c.hands[1-forPlayer].map(()=>null);c.deckCount=c.deck.length;delete c.deck}
- if(c.game==="truco"){c.hands[1-forPlayer]=c.hands[1-forPlayer].map(()=>null);delete c.deck}
+ if(c.game==="truco"){c.hands[1-forPlayer]=c.hands[1-forPlayer].map(()=>null);delete c.deck;if(c.envidoVals)c.envidoVals[1-forPlayer]=null;if(c.florVals)c.florVals[1-forPlayer]=null}
  return c}
 function broadcastState(){if(solo||!channel)return;
  channel.send({type:"broadcast",event:"state",payload:{to:1,state:filtered(S,1)}})}
@@ -397,7 +546,7 @@ function maybeBot(){if(!solo||!S)return;let guard=0;
  const botTurn=()=>S&&!S.over&&((S.game==="ajedrez"&&S.turn==="b")||
   (S.game==="poker"&&S.toAct===1&&S.phase!=="showdown")||
   (S.game==="chinchon"&&S.turn===1&&S.phase!=="roundEnd")||
-  (S.game==="truco"&&((S.pending&&S.pending.to===1)||(S.turn===1&&!S.pending))&&S.phase!=="handEnd"));
+  (S.game==="truco"&&((S.pending&&S.pending.to===1)||(!S.pending&&(S.turn===1||S.trucoOwner===1||(S.florVals&&S.florVals[1]!==null&&!S.florDone))))&&S.phase!=="handEnd"));
  function step(){if(!botTurn()||guard++>20)return;
   if(S.game==="ajedrez")chessBot(S);else if(S.game==="poker")pokerBot(S);
   else if(S.game==="chinchon")chinchonBot(S);else trucoBot(S);
@@ -445,6 +594,8 @@ function renderChess(){const flip=me()===1;chessFlip=flip;let hints=[];
  h+='<div class="row" style="margin:2px 0 8px"><button class="ghost" onclick="resetCam3D()">🎥 Centrar vista</button>'
    +'<button class="ghost" onclick="toggle3D()">'+(chess3DOff?"♟ Ver en 3D":"Ver tablero clásico")+'</button></div>'
    +'<p style="text-align:center;color:#d9c8ff;margin:0 0 6px">Tocá una pieza y después la casilla destino · arrastrá para girar la vista · rueda/pellizco para acercar</p>';
+ if(sel!==null&&hints.length)h+='<div class="turnbanner mine">♟ Movimientos posibles: '
+  +[...new Set(hints)].map(sq=>"abcdefgh"[sq%8]+(8-((sq/8)|0))).join(" · ")+'</div>';
  h+='<div id="boardFallback"'+(chess3DOff?"":' style="display:none"')+'><div id="board">';
  for(let i=0;i<64;i++){const sq=flip?63-i:i,x=sq%8,y=(sq/8)|0,p=S.board[sq];
   const coord=(x===(flip?7:0)?'<span class="coord rank">'+(8-y)+'</span>':"")+(y===(flip?0:7)?'<span class="coord file">'+"abcdefgh"[x]+'</span>':"");
@@ -637,10 +788,14 @@ function updateChess3D(){
    new THREE.MeshBasicMaterial({color:color,transparent:true,opacity:op,side:THREE.DoubleSide,depthWrite:false}));
   m.rotation.x=-Math.PI/2;m.position.set(x-3.5,0.135,y-3.5);C3.marks.add(m)};
  const dot=sq=>{const x=sq%8,y=(sq/8)|0;
-  const m=new THREE.Mesh(new THREE.CircleGeometry(0.14,28),
+  const m=new THREE.Mesh(new THREE.CircleGeometry(0.20,28),
    new THREE.MeshBasicMaterial({color:0x00e5ff,transparent:true,opacity:0.85,depthWrite:false}));
   m.rotation.x=-Math.PI/2;m.position.set(x-3.5,0.135,y-3.5);C3.marks.add(m)};
- if(sel!==null)ring(sel,0x00e5ff,0.46,0.95);
+ if(sel!==null)ring(sel,0x00e5ff,0.48,1);
+ for(const sq of chessHints){const x=sq%8,y=(sq/8)|0;
+  const hl=new THREE.Mesh(new THREE.PlaneGeometry(0.96,0.96),
+   new THREE.MeshBasicMaterial({color:S.board[sq]?0xff2d55:0x00e5ff,transparent:true,opacity:0.34,depthWrite:false}));
+  hl.rotation.x=-Math.PI/2;hl.position.set(x-3.5,0.128,y-3.5);C3.marks.add(hl)}
  for(const sq of chessHints){if(S.board[sq])ring(sq,0xff2d55,0.47,0.95);else dot(sq)}
  const kSq=S.board.findIndex(p=>p&&p.t==="k"&&p.c===S.turn);
  if(kSq>=0&&attacked(S.board,kSq,S.turn==="w"?"b":"w"))ring(kSq,0xff2038,0.49,1)}
@@ -671,7 +826,7 @@ function seatHTML(p,m){const turn=S.toAct===p&&S.phase!=="showdown"&&!S.over;
   +'<div>'+S.stacks[p]+' fichas</div>'+chipsHTML(S.stacks[p])
   +(S.bets&&S.bets[p]?'<div class="potbox">Apuesta: '+S.bets[p]+'</div>'+chipsHTML(S.bets[p]):"")+'</div>'}
 function renderPoker(){const m=me(),o=1-m,toCall=S.bets?Math.max(0,S.bets[o]-S.bets[m]):0,myTurn=S.toAct===m&&S.phase!=="showdown"&&!S.over;
- const minRaise=Math.min(S.stacks[m],toCall+20);
+ const minRaise=Math.min(S.stacks[m],toCall+(S.lastRaise||20));
  let h='<div class="felt">'+seatHTML(o,m)
   +'<div class="hand">'+S.hole[o].map(c=>cardHTML(c,{back:!S.showdown,small:true})).join("")+'</div>'
   +'<div class="phase">'+({preflop:"PRE-FLOP",flop:"FLOP",turn:"TURN",river:"RIVER",showdown:"SHOWDOWN",over:"FIN"}[S.phase]||S.phase)+'</div>'
@@ -699,9 +854,9 @@ function pokerSlider(){const v=document.getElementById("raiseAmt").value;
  document.getElementById("raiseVal").textContent=v;
  document.getElementById("raiseBtn").textContent="Subir a "+v}
 function pokerQuick(kind){const m=me(),o=1-m,toCall=Math.max(0,S.bets[o]-S.bets[m]);let v;
- if(kind==="min")v=toCall+20;else if(kind==="half")v=toCall+Math.max(20,Math.round((S.pot+toCall)/2/5)*5);
+ if(kind==="min")v=toCall+(S.lastRaise||20);else if(kind==="half")v=toCall+Math.max(20,Math.round((S.pot+toCall)/2/5)*5);
  else if(kind==="pot")v=toCall+S.pot;else v=S.stacks[m];
- v=Math.max(toCall+20,Math.min(S.stacks[m],v));
+ v=Math.max(toCall+(S.lastRaise||20),Math.min(S.stacks[m],v));
  const el=document.getElementById("raiseAmt");el.value=v;pokerSlider()}
 function pokerBtn(act){const amt=act==="raise"?parseInt(document.getElementById("raiseAmt").value||"40",10):0;sendAction({act:act,amt:amt})}
 function sortedHand(hand){const so={oros:0,copas:1,espadas:2,bastos:3},ro=[1,2,3,4,5,6,7,10,11,12];
@@ -732,23 +887,49 @@ function selCard(i){sel=sel===i?null:i;render()}
 function chinchonBtn(act){if(sel===null){alert("Primero tocá una carta");return}const i=sel;sel=null;sendAction({act:act,idx:i})}
 function renderTruco(){const m=me(),o=1-m;
  const myTurn=S.turn===m&&!S.pending&&S.phase==="play"&&!S.over;
- let h=scoreCards(30)
-  +'<div class="turnbanner'+((myTurn||(S.pending&&S.pending.to===m))?" mine":"")+'">'
-  +(S.pending?(S.pending.to===m?"▶ ¡Te cantaron "+S.pending.kind+"! ¿Querés?":"⏳ Esperando respuesta de "+S.names[o]+"…")
+ const pendLabel=S.pending?(S.pending.kind==="envido"?"envido ("+S.pending.stake+" en juego)"
+   :S.pending.kind==="flor"?"contraflor ("+S.pending.stake+" en juego)"
+   :["","truco","retruco","vale cuatro"][S.pending.level]):"";
+ let h=scoreCards(30);
+ if(S.canto)h+='<div class="cantobanner">'+S.canto.text+'<small>'+S.names[S.canto.by]+'</small></div>';
+ h+='<div class="turnbanner'+((myTurn||(S.pending&&S.pending.to===m))?" mine":"")+'">'
+  +(S.pending?(S.pending.to===m?"▶ ¡Te cantaron "+pendLabel+"! ¿Querés?":"⏳ Esperando respuesta de "+S.names[o]+"…")
    :S.phase==="handEnd"?"Mano terminada":myTurn?"▶ Tu turno: jugá una carta o cantá":"⏳ Turno de "+S.names[o]+"…")
-  +' · Mano: '+S.names[S.mano]+' · La mano vale '+S.trucoPts+'</div>'
+  +' · Mano: '+S.names[S.mano]+' · La mano vale '+S.trucoPts
+  +(S.scores[m]<15&&S.scores[o]<15?" · en malas":" · en buenas")+'</div>'
   +'<div style="text-align:center">'+S.names[o]+'</div><div class="hand">'
   +S.hands[o].map(c=>cardHTML(c,{back:true,small:true})).join("")+'</div>'
   +'<div class="felt"><div class="row"><div>'+S.names[o]+'<div class="hand">'+S.played[o].map(c=>cardHTML(c,{small:true})).join("")+'</div></div>'
   +'<div>'+S.names[m]+'<div class="hand">'+S.played[m].map(c=>cardHTML(c,{small:true})).join("")+'</div></div></div>'
   +'<div>Bazas: '+(S.tricks.length?S.tricks.map(t=>t===null?"🤝 parda":"🏅 "+S.names[t]).join(" · "):"—")+'</div></div>'
-  +'<div style="text-align:center">'+S.names[m]+' (vos) · tu envido: <b>'+envidoVal(S.hands[m].concat(S.played[m]).slice(0,3))+'</b></div><div class="hand">'
+  +'<div style="text-align:center">'+S.names[m]+' (vos) · tu envido: <b>'+S.envidoVals[m]+'</b>'
+  +(S.florVals[m]!==null?' · 🌸 ¡tenés flor '+S.florVals[m]+'!':"")+'</div><div class="hand">'
   +sortedHand(S.hands[m]).map(x=>cardHTML(x.c,{onclick:"trucoPlay("+x.i+")"})).join("")+'</div>';
- if(S.pending&&S.pending.to===m)h+='<div class="row"><button class="quiero" onclick="sendAction({act:\'accept\'})">¡Quiero!</button>'
-  +'<button class="noquiero" onclick="sendAction({act:\'reject\'})">No quiero</button></div>';
- else if(myTurn)h+='<div class="row">'
-  +(!S.envidoDone&&!S.played[0].length&&!S.played[1].length?'<button class="canto" onclick="sendAction({act:\'envido\'})">¡Envido!</button>':"")
-  +(!S.trucoCalled?'<button class="canto" onclick="sendAction({act:\'truco\'})">¡Truco!</button>':"")+'</div>';
+ const envidoBtns=(stage)=>{let b="";
+  if(stage!=="falta"){
+   if(stage==="none"||stage==="envido")b+='<button class="canto" onclick="sendAction({act:\'envido\'})">¡Envido!</button>';
+   if(stage!=="real")b+='<button class="canto" onclick="sendAction({act:\'real\'})">¡Real envido!</button>';
+   b+='<button class="canto" onclick="sendAction({act:\'falta\'})">¡Falta envido!</button>'}
+  return b};
+ if(S.pending&&S.pending.to===m){
+  h+='<div class="row"><button class="quiero" onclick="sendAction({act:\'accept\'})">¡Quiero!</button>'
+   +'<button class="noquiero" onclick="sendAction({act:\'reject\'})">No quiero</button></div><div class="row">';
+  if(S.pending.kind==="envido")h+=envidoBtns(S.pending.stage);
+  if(S.pending.kind==="truco"){
+   if(!S.envidoDone&&S.played[m].length===0)h+=envidoBtns("none");
+   if(S.pending.level<3)h+='<button class="canto" onclick="sendAction({act:\'truco\'})">'
+     +(S.pending.level===1?"¡Retruco!":"¡Vale cuatro!")+'</button>'}
+  h+='</div>'}
+ else if(!S.pending&&S.phase==="play"&&!S.over){
+  h+='<div class="row">';
+  if(S.florVals[m]!==null&&!S.florDone&&S.played[m].length===0)
+   h+='<button class="canto" onclick="sendAction({act:\'flor\'})">🌸 ¡Flor!</button>';
+  if(myTurn&&!S.envidoDone&&S.played[m].length===0)h+=envidoBtns("none");
+  if((S.trucoLevel===0&&myTurn)||(S.trucoLevel>0&&S.trucoLevel<3&&S.trucoOwner===m))
+   h+='<button class="canto" onclick="sendAction({act:\'truco\'})">'
+    +(S.trucoLevel===0?"¡Truco!":S.trucoLevel===1?"¡Retruco!":"¡Vale cuatro!")+'</button>';
+  if(myTurn)h+='<button class="ghost" onclick="sendAction({act:\'mazo\'})">Irse al mazo</button>';
+  h+='</div>'}
  if(S.phase==="handEnd")h+='<div class="winbanner">🎉 '+S.msg+'</div>';
  if(S.phase==="handEnd"&&!S.over)h+='<div class="row"><button onclick="sendAction({type:\'nextHand\'})">Siguiente mano</button></div>';
  return h}
@@ -758,6 +939,6 @@ if(typeof document!=="undefined"){
  tabs.innerHTML=Object.keys(GAMES).map(g=>'<button data-g="'+g+'" class="'+(g===myGame?"on":"")+'" onclick="pickGame(\''+g+'\')">'+GAMES[g]+'</button>').join("");
 }
 function pickGame(g){myGame=g;document.querySelectorAll("#gtabs button").forEach(b=>b.classList.toggle("on",b.dataset.g===g))}
-if(typeof module!=="undefined")module.exports={chessInit,chessMove,legalMoves,pokerInit,pokerAct,eval7,chinchonInit,chinchonAct,deadwood,trucoInit,trucoAct,envidoVal,trucoPower};
+if(typeof module!=="undefined")module.exports={chessInit,chessMove,legalMoves,pokerInit,pokerAct,pokerMinRaiseTo,eval7,chinchonInit,chinchonAct,deadwood,isChinchon,layoffDeadwood,trucoInit,trucoAct,trucoWinner,envidoVal,florVal,faltaStake,trucoPower};
 </script>
 </body></html>
