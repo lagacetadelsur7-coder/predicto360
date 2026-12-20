@@ -196,6 +196,15 @@ body.truco-mode .trucoplay .pc.small{width:min(54px,6.8dvh)}
 body.truco-mode .oppPlayed,body.truco-mode .myPlayed{min-height:calc(min(80px,9.2dvh)*122/86);align-items:center}
 body.truco-mode .myHand{min-height:calc(min(80px,9.2dvh)*122/86);align-items:center}
 @media(max-height:760px){body.truco-mode .trucoplay .pc{width:min(68px,8.6dvh)}body.truco-mode .trucoplay .pc.small{width:min(46px,6dvh)}body.truco-mode .oppPlayed,body.truco-mode .myPlayed,body.truco-mode .myHand{min-height:calc(min(68px,8.6dvh)*122/86)}}
+
+/* truco: paño más alto, pie de cartas completo + arrastre más suave */
+body.truco-mode .trucofelt{height:calc(100dvh - 192px);min-height:520px;padding:14px 14px 24px;box-sizing:border-box}
+body.truco-mode .trucofelt.handend{height:calc(100dvh - 282px);min-height:460px}
+body.truco-mode .trucoplay{padding-bottom:6px}
+body.truco-mode .myHand{padding-bottom:8px;margin-bottom:4px}
+body.truco-mode .trucoplay .pc{width:min(78px,8.8dvh)}
+@media(max-height:760px){body.truco-mode .trucofelt{height:calc(100dvh - 178px);min-height:470px}body.truco-mode .trucoplay .pc{width:min(66px,8.2dvh)}}
+@media(max-width:640px){body.truco-mode .trucofelt{height:calc(100dvh - 192px);padding:10px 6px 20px}}
 </style></head><body>
 <h1>♟ INTENSA JUEGOS 🃏</h1><p class="sub">Cé vs Lali · en vivo, en tiempo real</p><p class="credit" style="text-align:center;color:#8f7fb8;font-size:11px;margin:-8px 0 8px">Cartas españolas: baraja Heraclio Fournier (Vitoria) · Wikimedia Commons CC BY-SA 4.0</p>
 <div class="wrap">
@@ -1202,7 +1211,7 @@ function initTrucoDrag(){document.querySelectorAll(".myHand .pc").forEach(el=>{
    const play=document.querySelector(".trucoplay");const pr=play?play.getBoundingClientRect():r;
    /* zona de soltar: el centro del paño, generosa */
    return x>pr.left+8&&x<pr.right-8&&y>r.top-70&&y<r.bottom+46};
-  const follow=()=>{cx+=(tx-cx)*.32;cy+=(ty-cy)*.32;rot*=.82;
+  const follow=()=>{cx+=(tx-cx)*.55;cy+=(ty-cy)*.55;rot*=.86;
    if(clone)clone.style.transform="translate3d("+cx+"px,"+cy+"px,0) rotate("+rot+"deg) scale(1.05)";
    if(Math.abs(tx-cx)>.4||Math.abs(ty-cy)>.4||Math.abs(rot)>.05)raf=requestAnimationFrame(follow);else raf=0};
   const mv=ev=>{const dx=ev.clientX-sx,dy=ev.clientY-sy;
@@ -1214,7 +1223,7 @@ function initTrucoDrag(){document.querySelectorAll(".myHand .pc").forEach(el=>{
     clone.style.transform="translate3d("+cx+"px,"+cy+"px,0) scale(1.05)";
     document.body.appendChild(clone)}
    if(moved){ev.preventDefault();tx=ev.clientX-grabDX;ty=ev.clientY-grabDY;
-    rot=Math.max(-9,Math.min(9,(ev.clientX-lastX)*.55));lastX=ev.clientX;
+    rot=Math.max(-6,Math.min(6,(ev.clientX-lastX)*.35));lastX=ev.clientX;
     const d=dropEl();if(d)d.classList.toggle("drop-hot",inDrop(ev.clientX,ev.clientY));
     if(!raf)raf=requestAnimationFrame(follow)}};
   const finish=ev=>{el.removeEventListener("pointermove",mv);el.removeEventListener("pointerup",finish);
@@ -1229,7 +1238,7 @@ function initTrucoDrag(){document.querySelectorAll(".myHand .pc").forEach(el=>{
    let destX=rect.left,destY=rect.top;
    if(playIt&&d){const r=d.getBoundingClientRect();
     destX=r.left+r.width/2-rect.width/2;destY=r.top+r.height/2-rect.height/2}
-   if(clone){clone.style.transition="transform .34s cubic-bezier(.22,.9,.3,1)";
+   if(clone){clone.style.transition="transform .46s cubic-bezier(.22,.9,.3,1)";
     clone.style.transform="translate3d("+destX+"px,"+destY+"px,0) rotate(0deg) scale(1)";
     setTimeout(()=>{if(clone)clone.remove();el.classList.remove("drag-src");
      if(playIt)trucoPlay(idx)},playIt?300:340)}
