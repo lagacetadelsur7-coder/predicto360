@@ -55,7 +55,7 @@ input{background:#1c0b33;color:#fff;border:1px solid #00e5ff;border-radius:10px;
 .pc.small .pip{font-size:20px}.pc.small .ace{font-size:48px}.pc.small .face{inset:11px 11px}
 .pc.small .face .fl{font-size:29px}.pc.small .face .crown{font-size:19px}.pc.small .figlabel{display:none}
 .felt{background:radial-gradient(ellipse at center,#1e7a46,#0c4a29 70%);border:12px solid #4a2410;border-radius:60px;padding:18px 10px;box-shadow:inset 0 0 60px rgba(0,0,0,.6);margin:10px 0;text-align:center}
-.trucofelt{display:grid;grid-template-columns:1fr 215px;gap:8px;min-height:560px;padding:22px 16px;align-items:stretch;text-align:center}
+.trucofelt{display:grid;grid-template-columns:190px 1fr 215px;gap:8px;min-height:560px;padding:22px 16px;align-items:stretch;text-align:center}
 .trucoplay{display:flex;flex-direction:column;justify-content:space-between;gap:10px}
 .trucoplay .hand{min-height:128px;align-items:center}
 .trucoside{border-left:2px dashed rgba(255,255,255,.35);padding:8px 4px 8px 12px;text-align:left;display:flex;flex-direction:column;gap:10px}
@@ -63,7 +63,7 @@ input{background:#1c0b33;color:#fff;border:1px solid #00e5ff;border-radius:10px;
 .trucoside .bubblerow{justify-content:flex-start;min-height:0}
 .trucoside .bubble{font-size:19px;padding:8px 13px}
 .trucoside .cantolog{margin:0;max-width:none;font-size:15px;background:rgba(0,0,0,.35)}
-@media(max-width:640px){.trucofelt{grid-template-columns:1fr 148px;min-height:500px;padding:16px 8px}.trucoside .bubble{font-size:16px}}
+.trucobtns{border-right:2px dashed rgba(255,255,255,.35);padding:8px 12px 8px 4px;display:flex;flex-direction:column;gap:10px;justify-content:center}.trucobtns h3{margin:0;color:#ffd94d;text-align:center}.trucobtns button{width:100%}@media(max-width:640px){.trucofelt{grid-template-columns:128px 1fr 148px;min-height:500px;padding:16px 8px}.trucoside .bubble{font-size:16px}}
 .chip{display:inline-flex;width:46px;height:46px;border-radius:50%;align-items:center;justify-content:center;font-weight:800;font-size:12px;border:4px dashed #fff;box-shadow:0 4px 8px rgba(0,0,0,.5);margin:2px;color:#fff}
 .score{display:flex;justify-content:space-around;font-size:18px;flex-wrap:wrap;gap:8px}
 .log{max-height:110px;overflow:auto;font-size:14px;color:#e6dcff;background:rgba(0,0,0,.3);border-radius:10px;padding:8px;margin-top:10px}
@@ -987,51 +987,6 @@ function renderTruco(){const m=me(),o=1-m;
  const lastCantoOf=pl=>{const log=S.cantoLog||[];for(let i=log.length-1;i>=0;i--)if(log[i].by===pl)return log[i];return null};
  const bubble=(pl,mine)=>{const c=lastCantoOf(pl);
   return '<div class="bubblerow">'+(c?'<div class="bubble'+(mine?" mine":"")+'">💬 '+c.text+'</div>':"")+'</div>'};
- if(S.canto)h+='<div class="cantobanner">'+S.canto.text+'<small>'+S.names[S.canto.by]+'</small></div>';
- h+='<div class="turnbanner'+((myTurn||(S.pending&&S.pending.to===m))?" mine":"")+'">'
-  +(S.pending?(S.pending.to===m?"▶ ¡Te cantaron "+pendLabel+"! ¿Querés?":"⏳ Esperando respuesta de "+S.names[o]+"…")
-   :S.phase==="handEnd"?"Mano terminada":myTurn?"▶ Tu turno: jugá una carta o cantá":"⏳ Turno de "+S.names[o]+"…")
-  +' · Mano: '+S.names[S.mano]+' · La mano vale '+S.trucoPts
-  +(S.scores[m]<15&&S.scores[o]<15?" · en malas":" · en buenas")+'</div>'
-  +'<div style="text-align:center">'+S.names[o]+'</div><div class="hand">'
-  +S.hands[o].map(c=>cardHTML(c,{back:true,small:true})).join("")+'</div>'
-  +'<div class="felt trucofelt"><div class="trucoplay">'
-  +'<div><div>'+S.names[o]+'</div><div class="hand">'+(S.played[o].length?S.played[o].map(c=>cardHTML(c)).join(""):'<span style="align-self:center;opacity:.75">— sus cartas —</span>')+'</div></div>'
-  +'<div>Bazas: '+(S.tricks.length?S.tricks.map(t=>t===null?"🤝 parda":"🏅 "+S.names[t]).join(" · "):"—")+'</div>'
-  +'<div><div class="hand">'+(S.played[m].length?S.played[m].map(c=>cardHTML(c)).join(""):'<span style="align-self:center;opacity:.75">— tus cartas —</span>')+'</div><div>'+S.names[m]+'</div></div>'
-  +'</div><aside class="trucoside"><h3>🗣 Cantos</h3>'
-  +'<div>'+S.names[o]+'</div>'+bubble(o,false)
-  +'<div>'+S.names[m]+'</div>'+bubble(m,true)
-  +(S.cantoLog&&S.cantoLog.length?'<div class="cantolog">'+S.cantoLog.slice(-8).map(c=>c.name+': <b>'+c.text+'</b>').join('<br>')+'</div>':'<div class="cantolog">Todavía no se cantó nada</div>')
-  +'</aside></div>'
-  +'<div style="text-align:center">'+S.names[m]+' (vos) · tu envido: <b>'+S.envidoVals[m]+'</b>'
-  +(S.florVals[m]!==null?' · 🌸 ¡tenés flor '+S.florVals[m]+'!':"")+'</div><div class="hand">'
-  +sortedHand(S.hands[m]).map(x=>cardHTML(x.c,{onclick:"trucoPlay("+x.i+")"})).join("")+'</div>';
- const envidoBtns=(stage)=>{let b="";
-  if(stage!=="falta"){
-   if(stage==="none"||stage==="envido")b+='<button class="canto" onclick="sendAction({act:\'envido\'})">¡Envido!</button>';
-   if(stage!=="real")b+='<button class="canto" onclick="sendAction({act:\'real\'})">¡Real envido!</button>';
-   b+='<button class="canto" onclick="sendAction({act:\'falta\'})">¡Falta envido!</button>'}
-  return b};
- if(S.pending&&S.pending.to===m){
-  h+='<div class="row"><button class="quiero" onclick="sendAction({act:\'accept\'})">¡Quiero!</button>'
-   +'<button class="noquiero" onclick="sendAction({act:\'reject\'})">No quiero</button></div><div class="row">';
-  if(S.pending.kind==="envido")h+=envidoBtns(S.pending.stage);
-  if(S.pending.kind==="truco"){
-   if(!S.envidoDone&&S.played[m].length===0)h+=envidoBtns("none");
-   if(S.pending.level<3)h+='<button class="canto" onclick="sendAction({act:\'truco\'})">'
-     +(S.pending.level===1?"¡Retruco!":"¡Vale cuatro!")+'</button>'}
-  h+='</div>'}
- else if(!S.pending&&S.phase==="play"&&!S.over){
-  h+='<div class="row">';
-  if(S.florVals[m]!==null&&!S.florDone&&S.played[m].length===0)
-   h+='<button class="canto" onclick="sendAction({act:\'flor\'})">🌸 ¡Flor!</button>';
-  if(myTurn&&!S.envidoDone&&S.played[m].length===0)h+=envidoBtns("none");
-  if((S.trucoLevel===0&&myTurn)||(S.trucoLevel>0&&S.trucoLevel<3&&S.trucoOwner===m))
-   h+='<button class="canto" onclick="sendAction({act:\'truco\'})">'
-    +(S.trucoLevel===0?"¡Truco!":S.trucoLevel===1?"¡Retruco!":"¡Vale cuatro!")+'</button>';
-  if(myTurn)h+='<button class="ghost" onclick="sendAction({act:\'mazo\'})">Irse al mazo</button>';
-  h+='</div>'}
  if(S.phase==="handEnd")h+='<div class="winbanner">🎉 '+S.msg+'</div>';
  if(S.phase==="handEnd"&&!S.over)h+='<div class="row"><button onclick="sendAction({type:\'nextHand\'})">Siguiente mano</button></div>';
  return h}
