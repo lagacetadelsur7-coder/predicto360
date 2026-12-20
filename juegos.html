@@ -187,7 +187,7 @@ const SUPABASE_URL="https://lhatspnvxujisxyigvbp.supabase.co";
 const SUPABASE_KEY="sb_publishable_mtsrlTdaQCgMKzfOobIpiQ_G_Io0CiH";
 const GAMES={ajedrez:"♟ Ajedrez",poker:"🃏 Póker",chinchon:"🎴 Chinchón",truco:"🇦🇷 Truco"};
 let myGame="ajedrez",role=null,room=null,channel=null,solo=false,myName="Cé",S=null,sel=null;
-let sbClient=null,lobbyCh=null,otherOnline=false,pendingInvite=null,registered=false,trucoCentered=false;
+let sbClient=null,lobbyCh=null,otherOnline=false,pendingInvite=null,registered=false,trucoCentered=false,trucoRedealKey="";
 function sb(){if(!sbClient)sbClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);return sbClient}
 function displayName(n){return n==="Cé"?"César":n}
 function updPresence(){const el=document.getElementById("presence");if(!el)return;const o=otherName();
@@ -725,6 +725,11 @@ function render(){if(!S)return;document.getElementById("status").textContent=(S.
  else if(S.game==="chinchon")g.innerHTML=renderChinchon();
  else g.innerHTML=renderTruco();
  document.body.classList.toggle("truco-mode",S.game==="truco");
+ if(S.game==="truco"&&S.phase==="handEnd"&&!S.over&&role==="host"){
+  const key=S.scores.join("-")+"|"+S.msg;
+  if(trucoRedealKey!==key){trucoRedealKey=key;
+   setTimeout(()=>{if(S&&S.game==="truco"&&S.phase==="handEnd"&&!S.over)sendAction({type:"nextHand"})},3000)}}
+ if(S.game==="truco"&&S.phase!=="handEnd")trucoRedealKey="";
  if(S.game==="truco"&&!trucoCentered){trucoCentered=true;
   requestAnimationFrame(()=>{const gc=document.getElementById("gameCard");
    if(gc)gc.scrollIntoView({block:"start"});window.scrollTo(0,0)})}}
@@ -1129,7 +1134,7 @@ function renderTruco(){const m=me(),o=1-m;
   +(S.cantoLog&&S.cantoLog.length?'<div class="cantolog">'+S.cantoLog.slice(-8).map(c=>c.name+': <b>'+c.text+'</b>').join('<br>')+'</div>':'<div class="cantolog">Todavía no se cantó nada</div>')
   +'</aside></div>';
  if(S.phase==="handEnd")h+='<div class="winbanner">🎉 '+S.msg+'</div>';
- if(S.phase==="handEnd"&&!S.over)h+='<div class="row nexthand"><button onclick="sendAction({type:\'nextHand\'})">Siguiente mano</button></div>';
+ if(S.phase==="handEnd"&&!S.over)h+='<div class="row nexthand"><button onclick="sendAction({type:\'nextHand\'})">Siguiente mano (reparte solo en 3 s…)</button></div>';
  return h}
 function trucoPlay(i){if(S.pending||S.envidoDeclare||S.turn!==me())return;sendAction({act:"play",idx:i})}
 function declareEnvido(){const el=document.getElementById("envidoPts");const v=el?parseInt(el.value||"0",10):0;sendAction({act:"declareEnvido",idx:isNaN(v)?0:v})}
