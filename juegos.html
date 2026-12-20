@@ -118,16 +118,16 @@ button.noquiero{background:linear-gradient(135deg,#c4001d,#7a1020);font-size:22p
  <div class="row"><label>Tu nombre <input id="name" value="Cé" maxlength="20"></label>
  <button class="ghost" onclick="setName('Cé')">Soy Cé</button><button class="ghost" onclick="setName('Lali')">Soy Lali</button></div>
  <div class="tabs" id="gtabs"></div>
- <div class="row"><button onclick="createRoom(false)">Crear sala</button>
+ <div class="row"><button id="inviteBtn" onclick="invite()">💌 Invitar a Lali</button><button class="ghost" onclick="createRoom(false)">Crear sala</button>
  <input id="joinCode" placeholder="Código" maxlength="4" style="width:110px;text-transform:uppercase">
  <button onclick="joinRoom()">Entrar con código</button>
  <button class="ghost" onclick="createRoom(true)">Jugar solo vs la compu</button></div>
- <p style="text-align:center;color:#d9c8ff">Uno crea la sala y le pasa el código al otro. Entran desde la compu o el celular.</p>
+ <p style="text-align:center;color:#d9c8ff">Tocá Invitar y mandale el enlace: entra directo a la partida, sin códigos.</p>
  <div class="code" id="roomCode"></div>
 </div>
 <div class="card" id="gameCard" style="display:none">
  <div id="status"></div><div id="game"></div>
- <div class="row" style="margin-top:10px"><button class="ghost" onclick="sendAction({type:'newMatch'})">Nueva partida</button>
+ <div class="row" style="margin-top:10px"><button id="inviteBtn2" onclick="shareInvite()">💌 Invitar</button><button class="ghost" onclick="sendAction({type:'newMatch'})">Nueva partida</button>
  <button class="ghost" onclick="location.reload()">Salir</button></div>
  <div class="log" id="log"></div>
 </div></div>
@@ -137,7 +137,15 @@ const SUPABASE_URL="https://lhatspnvxujisxyigvbp.supabase.co";
 const SUPABASE_KEY="sb_publishable_mtsrlTdaQCgMKzfOobIpiQ_G_Io0CiH";
 const GAMES={ajedrez:"♟ Ajedrez",poker:"🃏 Póker",chinchon:"🎴 Chinchón",truco:"🇦🇷 Truco"};
 let myGame="ajedrez",role=null,room=null,channel=null,solo=false,myName="Cé",S=null,sel=null;
-function setName(n){document.getElementById("name").value=n}
+function otherName(){return (document.getElementById("name").value||"Cé")==="Lali"?"Cé":"Lali"}
+function updInvite(){const t="💌 Invitar a "+otherName();const a=document.getElementById("inviteBtn"),b=document.getElementById("inviteBtn2");if(a)a.textContent=t;if(b)b.textContent=t}
+function setName(n){document.getElementById("name").value=n;updInvite()}
+function inviteLink(){return location.origin+location.pathname+"?sala="+room+"&juego="+myGame+"&invita="+encodeURIComponent(otherName())}
+async function shareInvite(){if(!room||solo)return;const link=inviteLink(),txt="¡Te invito a jugar "+GAMES[myGame].replace(/^\S+ /,"")+" en vivo! Tocá el enlace y entrás directo: "+link;
+ try{if(navigator.share){await navigator.share({title:"Intensa Juegos",text:txt,url:link});return}}catch(e){if(e&&e.name==="AbortError")return}
+ try{await navigator.clipboard.writeText(link);log("Enlace copiado: "+link)}catch(e){}
+ window.open("https://wa.me/?text="+encodeURIComponent(txt),"_blank")}
+function invite(){createRoom(false);updInvite();shareInvite()}
 function log(m){const el=document.getElementById("log");if(el){el.innerHTML+=m+"<br>";el.scrollTop=el.scrollHeight}}
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));const t=a[i];a[i]=a[j];a[j]=t}return a}
 function clone(o){return JSON.parse(JSON.stringify(o))}
@@ -984,6 +992,10 @@ function trucoPlay(i){if(S.pending||S.turn!==me())return;sendAction({act:"play",
 if(typeof document!=="undefined"){
  const tabs=document.getElementById("gtabs");
  tabs.innerHTML=Object.keys(GAMES).map(g=>'<button data-g="'+g+'" class="'+(g===myGame?"on":"")+'" onclick="pickGame(\''+g+'\')">'+GAMES[g]+'</button>').join("");
+ document.getElementById("name").addEventListener("input",updInvite);updInvite();
+ const q=new URLSearchParams(location.search),sala=(q.get("sala")||"").toUpperCase(),jg=q.get("juego"),inv=q.get("invita");
+ if(sala.length===4){if(jg&&GAMES[jg])pickGame(jg);if(inv)setName(inv);
+  document.getElementById("joinCode").value=sala;setTimeout(joinRoom,400)}
 }
 function pickGame(g){myGame=g;document.querySelectorAll("#gtabs button").forEach(b=>b.classList.toggle("on",b.dataset.g===g))}
 if(typeof module!=="undefined")module.exports={chessInit,chessMove,legalMoves,pokerInit,pokerAct,pokerMinRaiseTo,eval7,chinchonInit,chinchonAct,deadwood,isChinchon,layoffDeadwood,trucoInit,trucoAct,trucoWinner,envidoVal,florVal,faltaStake,trucoPower};
