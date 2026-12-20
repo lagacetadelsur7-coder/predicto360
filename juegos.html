@@ -179,6 +179,17 @@ body.truco-mode .bubble{animation:winpop .7s cubic-bezier(.22,.9,.3,1) both}
 body.truco-mode .cantobanner{animation:winpop .8s cubic-bezier(.22,.9,.3,1) both}
 body.truco-mode .myHand .pc{touch-action:none;cursor:grab}
 body.truco-mode .myHand .pc.dragging{transition:none;cursor:grabbing;z-index:6;box-shadow:0 22px 34px rgba(0,0,0,.65),0 0 20px rgba(0,229,255,.55)}
+
+/* truco: la mano siempre dentro del paño, también tras jugar la 1ª carta */
+body.truco-mode .trucofelt{overflow:hidden}
+body.truco-mode .trucoplay{min-height:0;height:100%;overflow:hidden;justify-content:flex-start}
+body.truco-mode .trucoplay>div{min-height:0;flex:0 1 auto}
+body.truco-mode .trucoplay>div:last-child{margin-top:auto}
+body.truco-mode .trucoplay .pc{width:min(80px,9.2dvh)}
+body.truco-mode .trucoplay .pc.small{width:min(54px,6.8dvh)}
+body.truco-mode .oppPlayed,body.truco-mode .myPlayed{min-height:calc(min(80px,9.2dvh)*122/86);align-items:center}
+body.truco-mode .myHand{min-height:calc(min(80px,9.2dvh)*122/86);align-items:center}
+@media(max-height:760px){body.truco-mode .trucoplay .pc{width:min(68px,8.6dvh)}body.truco-mode .trucoplay .pc.small{width:min(46px,6dvh)}body.truco-mode .oppPlayed,body.truco-mode .myPlayed,body.truco-mode .myHand{min-height:calc(min(68px,8.6dvh)*122/86)}}
 </style></head><body>
 <h1>♟ INTENSA JUEGOS 🃏</h1><p class="sub">Cé vs Lali · en vivo, en tiempo real</p><p class="credit" style="text-align:center;color:#8f7fb8;font-size:11px;margin:-8px 0 8px">Cartas españolas: baraja Heraclio Fournier (Vitoria) · Wikimedia Commons CC BY-SA 4.0</p>
 <div class="wrap">
