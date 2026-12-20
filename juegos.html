@@ -83,7 +83,7 @@ button.fold{background:linear-gradient(135deg,#c4001d,#7a1020)}
 button.callb{background:linear-gradient(135deg,#1e9e52,#0c6b34)}
 button.raiseb{background:linear-gradient(135deg,#f2b705,#c46a00);color:#111}
 button.quick{background:rgba(255,255,255,.12);border:1px solid #ffd94d;padding:8px 12px;font-size:14px}
-.winbanner{font-size:26px;font-weight:900;color:#ffd94d;animation:winpop .7s ease;text-shadow:0 0 22px rgba(255,217,77,.9);text-align:center;margin:8px}
+.bigwin{position:fixed;inset:0;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(10,4,24,.72);pointer-events:none;animation:winpop .8s ease}.bigwin .star{font-size:130px;color:#ffd700;text-shadow:0 0 45px #ffd700,0 0 90px #ff8c00;animation:starpulse 1.1s ease-in-out infinite;line-height:1}.bigwin .txt{font-size:clamp(44px,10vw,84px);font-weight:900;color:#fff;text-shadow:0 0 30px #ffd700,0 4px 0 #8a5a00}@keyframes starpulse{50%{transform:scale(1.18) rotate(8deg)}}.winbanner{font-size:26px;font-weight:900;color:#ffd94d;animation:winpop .7s ease;text-shadow:0 0 22px rgba(255,217,77,.9);text-align:center;margin:8px}
 @keyframes winpop{0%{transform:scale(.6);opacity:0}60%{transform:scale(1.15)}100%{transform:scale(1)}}
 .turnbanner{text-align:center;font-size:19px;font-weight:800;padding:8px;border-radius:12px;margin:8px 0;background:rgba(255,255,255,.08)}
 .turnbanner.mine{background:linear-gradient(90deg,rgba(255,47,214,.45),rgba(0,229,255,.45));box-shadow:0 0 18px rgba(0,229,255,.5);animation:pulseb 1.4s infinite}
@@ -588,6 +588,8 @@ function joinRoom(){myName=document.getElementById("name").value||"Lali";role="g
 /* RENDER */
 function me(){return role==="host"?0:1}
 function render(){if(!S)return;document.getElementById("status").textContent=(S.over||S.msg||"");
+ let bw=document.getElementById("bigwin");if(bw)bw.remove();
+ if(S.over&&S.names){const w=S.names.find(n=>S.over.includes(n));if(w){bw=document.createElement("div");bw.id="bigwin";bw.className="bigwin";bw.innerHTML='<div class="star">★</div><div class="txt">¡Ganó '+w+'!</div>';document.body.appendChild(bw);setTimeout(()=>{if(bw.parentNode)bw.style.opacity=".92"},4000)}}
  const g=document.getElementById("game");
  if(S.game==="ajedrez"){g.innerHTML=renderChess();setupChess3D()}
  else if(S.game==="poker")g.innerHTML=renderPoker();
