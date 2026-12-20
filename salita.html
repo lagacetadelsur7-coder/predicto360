@@ -24,11 +24,24 @@ header{padding:14px;text-align:center}h1{margin:0;font-size:26px}.sub{opacity:.8
 #levelTxt{text-align:center;font-size:14px;padding:4px}
 @keyframes pulse{50%{transform:scale(1.12)}}
 .note{text-align:center;font-size:13px;opacity:.8;padding:0 14px 12px}
+#micPanel{max-width:760px;width:100%;margin:0 auto;padding:8px 14px;background:#00000033;border-radius:16px}
+#micPanel .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#micSel{flex:1;min-width:200px;font-size:16px;padding:12px;border-radius:999px;border:none}
+#micPanel button{font-size:16px;padding:12px 16px;border-radius:999px;border:none;cursor:pointer;background:#39ff6a;font-weight:700}
+#micPanel button.sec{background:#ffffff33;color:#fff}
+#diag{font-size:13px;line-height:1.5;white-space:pre-wrap;word-break:break-word;margin-top:8px;opacity:.95}
+#diag:empty{display:none}
 </style></head><body>
 <header><h1>💛 Salita de los cuatro</h1><div class="sub">Cé · Lali · Bebo · Bebo de Lali — texto y audios, todos nos escuchamos</div></header>
 <div id="who"></div>
 <div id="presence">Elegí quién sos para entrar 👆</div>
 <div id="msgs"></div>
+<div id="micPanel">
+<div class="row"><select id="micSel"><option value="">🎤 Micrófono: el que elija Brave</option></select>
+<button id="micList" class="sec" type="button">🔄 Buscar micrófonos</button>
+<button id="micTest" type="button">🎤 Probar micrófono</button></div>
+<div id="diag"></div>
+</div>
 <div id="levelWrap"><div id="levelBar"><div id="levelFill"></div></div><div id="levelTxt">🎤 Grabando… hablá y mirá que la barrita se mueva</div></div>
 <div id="bar">
 <input id="txt" placeholder="Escribí algo..." autocomplete="off">
@@ -83,6 +96,87 @@ document.getElementById("send").onclick=()=>{
   sendMsg({text:t.value.trim()});t.value="";
 };
 document.getElementById("txt").addEventListener("keydown",e=>{if(e.key==="Enter")document.getElementById("send").click();});
+
+const micSel=document.getElementById("micSel"),diagEl=document.getElementById("diag");
+let testing=false,testTimer=null;
+function diag(msg){const t=new Date().toLocaleTimeString("es-AR");diagEl.textContent=("["+t+"] "+msg+"\n"+diagEl.textContent).split("\n").slice(0,12).join("\n");}
+async function permState(){try{if(navigator.permissions&&navigator.permissions.query){const r=await navigator.permissions.query({name:"microphone"});return r.state;}}catch(e){}return "desconocido";}
+async function listMics(ask){
+  if(!navigator.mediaDevices||!navigator.mediaDevices.enumerateDevices){diag("⚠️ Este navegador no lista micrófonos.");return;}
+  if(ask){try{const s=await navigator.mediaDevices.getUserMedia({audio:true});s.getTracks().forEach(t=>t.stop());}
+    catch(e){diag("⚠️ Brave no dio permiso de micrófono ("+e.name+"). Candado 🔒 junto a la dirección → Configuración del sitio → Micrófono → Permitir, y recargá.");return;}}
+  const devs=await navigator.mediaDevices.enumerateDevices();
+  const mics=devs.filter(d=>d.kind==="audioinput");
+  const saved=localStorage.getItem("salita_mic")||"";
+  micSel.innerHTML='<option value="">🎤 Micrófono: el que elija Brave</option>';
+  mics.forEach((d,i)=>{const o=document.createElement("option");o.value=d.deviceId;
+    o.textContent="🎤 "+(d.label||("Micrófono "+(i+1)+" (sin nombre: tocá Buscar)"));micSel.appendChild(o);});
+  if(saved&&[...micSel.options].some(o=>o.value===saved))micSel.value=saved;
+  diag("Micrófonos encontrados: "+mics.length+" · Permiso en Brave: "+await permState()+(mics.length?" · Elegí el tuyo en la lista y tocá Probar":" · ⚠️ Windows no le muestra ningún micrófono a Brave"));
+  if(mics.length&&!mics[0].label)diag("Los micrófonos salen sin nombre: tocá «Buscar micrófonos» y aceptá el permiso.");
+}
+micSel.onchange=()=>{localStorage.setItem("salita_mic",micSel.value);
+  diag("Micrófono elegido: "+(micSel.options[micSel.selectedIndex].textContent));};
+document.getElementById("micList").onclick=()=>listMics(true);
+if(navigator.mediaDevices&&navigator.mediaDevices.addEventListener)
+  navigator.mediaDevices.addEventListener("devicechange",()=>listMics(false));
+listMics(false);
+async function openMic(){
+  const id=micSel.value||localStorage.getItem("salita_mic")||"";
+  const base={echoCancellation:false,noiseSuppression:false,autoGainControl:true};
+  if(id){try{return await navigator.mediaDevices.getUserMedia({audio:{...base,deviceId:{exact:id}}});}
+    catch(e){diag("⚠️ El micrófono elegido no respondió ("+e.name+"), pruebo con el de Brave…");}}
+  try{return await navigator.mediaDevices.getUserMedia({audio:base});}
+  catch(e){return await navigator.mediaDevices.getUserMedia({audio:true});}
+}
+function trackInfo(track){
+  if(!track)return "sin pista de audio";
+  let st={};try{st=track.getSettings()||{};}catch(e){}
+  return "Mic en uso: "+(track.label||"(sin nombre)")+" · estado: "+track.readyState+
+    (track.muted?" · ⚠️ SILENCIADO por Windows/Brave":"")+(track.enabled?"":" · ⚠️ deshabilitado")+
+    (st.sampleRate?" · "+st.sampleRate+" Hz":"");
+}
+function startLevel(stream,label){
+  audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+  return audioCtx.resume().then(()=>{
+    const src=audioCtx.createMediaStreamSource(stream);
+    analyser=audioCtx.createAnalyser();analyser.fftSize=2048;src.connect(analyser);
+    const data=new Uint8Array(analyser.fftSize);peak=0;
+    const fill=document.getElementById("levelFill"),lt=document.getElementById("levelTxt");
+    lt.textContent=label;
+    document.getElementById("levelWrap").style.display="block";
+    levelTimer=setInterval(()=>{
+      analyser.getByteTimeDomainData(data);
+      let m=0;for(let i=0;i<data.length;i++){const a=Math.abs(data[i]-128)/128;if(a>m)m=a;}
+      if(m>peak)peak=m;
+      fill.style.width=Math.min(100,Math.round(m*300))+"%";
+    },50);
+    diag("AudioContext: "+audioCtx.state+" · "+trackInfo(stream.getAudioTracks()[0]));
+  });
+}
+document.getElementById("micTest").onclick=async()=>{
+  if(testing){stopTest();return;}
+  if(recording){diag("Estás grabando un audio, pará eso primero.");return;}
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){diag("⚠️ Este navegador no permite micrófono acá.");return;}
+  try{micStream=await openMic();}
+  catch(e){diag("⚠️ No pude abrir el micrófono ("+e.name+": "+e.message+"). Candado 🔒 → Micrófono → Permitir, y recargá.");return;}
+  const track=micStream.getAudioTracks()[0];
+  if(track){track.onmute=()=>diag("⚠️ Windows/Brave silenció el micrófono (mute). Revisá el micrófono elegido y que no esté muteado en Windows.");
+    track.onended=()=>diag("⚠️ El micrófono se desconectó.");}
+  testing=true;document.getElementById("micTest").textContent="⏹ Parar prueba";
+  await startLevel(micStream,"🎤 Probando… hablá fuerte y mirá la barrita verde");
+  diag("Probando 8 segundos: hablá…");
+  testTimer=setTimeout(stopTest,8000);
+};
+function stopTest(){
+  if(testTimer)clearTimeout(testTimer);testTimer=null;testing=false;
+  document.getElementById("micTest").textContent="🎤 Probar micrófono";
+  document.getElementById("levelWrap").style.display="none";
+  const db=peak>0?Math.round(20*Math.log10(peak)):-99;
+  if(peak>=0.02)diag("✅ ¡El micrófono capta tu voz! Nivel máximo "+db+" dB. Ya podés grabar audios 🎤");
+  else diag("❌ No se captó voz (nivel "+db+" dB). Probá: 1) elegí OTRO micrófono de la lista y Probar de nuevo; 2) en Windows, Configuración → Sistema → Sonido → Entrada: elegí tu micrófono y mirá que la barrita se mueva ahí; 3) candado 🔒 en Brave → Micrófono → Permitir.");
+  cleanupMic();
+}
 let recording=false,mediaRec=null,recChunks=[],micStream=null,audioCtx=null,analyser=null,levelTimer=null,peak=0;
 const recBtn=document.getElementById("rec");
 function encodeWAV(samples,inRate){
@@ -115,7 +209,7 @@ async function finishRecording(){
   cleanupMic();
   const blob=new Blob(recChunks,{type});recChunks=[];
   if(blob.size<800)return;
-  if(peak<0.008){alert("⚠️ La barrita no se movió: la página no está captando tu micrófono.\n\nEn Brave: tocá el candado junto a la dirección, Configuración del sitio, Micrófono, Permitir. Después recargá la página.\n\nSi estás en llamada por Telegram, cortala un momento para probar: a veces Telegram se queda con el micrófono y no lo comparte.");return;}
+  if(peak<0.008){alert("⚠️ La barrita no se movió: la página no está captando tu micrófono.\n\nEn Brave: tocá el candado junto a la dirección, Configuración del sitio, Micrófono, Permitir. Después recargá la página.\n\nProbá elegir otro micrófono en la lista de arriba y tocá «Probar micrófono».");return;}
   let wav;try{wav=await blobToWav(blob);}catch(e){wav=blob;}
   const ext=wav.type.includes("wav")?"wav":"webm";
   const path="salita/"+Date.now()+"-"+Math.random().toString(36).slice(2,8)+"."+ext;
@@ -127,31 +221,17 @@ recBtn.onclick=async()=>{
   if(recording){try{mediaRec&&mediaRec.stop();}catch(e){}return;}
   if(!me){alert("Primero elegí quién sos 👆");return;}
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){alert("Este navegador no permite grabar acá. Probá en Brave o Chrome actualizado.");return;}
-  try{
-    micStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:true}});
-  }catch(e1){
-    try{micStream=await navigator.mediaDevices.getUserMedia({audio:true});}
-    catch(e){
-      alert("⚠️ Brave no le dio el micrófono a la página ("+e.name+").\n\nTocá el candado junto a la dirección, Configuración del sitio, Micrófono, Permitir, y recargá la página.");
-      return;
-    }
+  if(testing)stopTest();
+  try{micStream=await openMic();}
+  catch(e){
+    diag("⚠️ Brave no le dio el micrófono a la página ("+e.name+"). Candado 🔒 → Configuración del sitio → Micrófono → Permitir, y recargá.");
+    alert("⚠️ Brave no le dio el micrófono a la página ("+e.name+").\n\nTocá el candado junto a la dirección, Configuración del sitio, Micrófono, Permitir, y recargá la página.");
+    return;
   }
   try{
     const track=micStream.getAudioTracks()[0];
-    audioCtx=new (window.AudioContext||window.webkitAudioContext)();
-    await audioCtx.resume();
-    const src=audioCtx.createMediaStreamSource(micStream);
-    analyser=audioCtx.createAnalyser();analyser.fftSize=2048;
-    src.connect(analyser);
-    const data=new Uint8Array(analyser.fftSize);peak=0;
-    const fill=document.getElementById("levelFill"),lt=document.getElementById("levelTxt");
-    lt.textContent="🎤 Grabando… hablá y mirá que la barrita verde se mueva"+(track&&track.label?(" · Mic: "+track.label):"");
-    levelTimer=setInterval(()=>{
-      analyser.getByteTimeDomainData(data);
-      let m=0;for(let i=0;i<data.length;i++){const a=Math.abs(data[i]-128)/128;if(a>m)m=a;}
-      if(m>peak)peak=m;
-      fill.style.width=Math.min(100,Math.round(m*220))+"%";
-    },60);
+    if(track){track.onmute=()=>diag("⚠️ Windows/Brave silenció el micrófono (mute).");}
+    await startLevel(micStream,"🎤 Grabando… hablá y mirá que la barrita verde se mueva"+(track&&track.label?(" · Mic: "+track.label):""));
     const mimes=["audio/webm;codecs=opus","audio/webm","audio/mp4","audio/ogg;codecs=opus",""];
     const mime=mimes.find(m=>!m||(window.MediaRecorder&&MediaRecorder.isTypeSupported(m)));
     mediaRec=new MediaRecorder(micStream,mime?{mimeType:mime}:undefined);
