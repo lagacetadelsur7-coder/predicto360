@@ -18,6 +18,10 @@ header{padding:14px;text-align:center}h1{margin:0;font-size:26px}.sub{opacity:.8
 #txt{flex:1;font-size:18px;padding:14px;border-radius:999px;border:none}
 #bar button{font-size:20px;padding:12px 18px;border-radius:999px;border:none;cursor:pointer;background:#ffd23f}
 #rec.recording{background:#ff2f5e;color:#fff;animation:pulse 1s infinite}
+#levelWrap{display:none;max-width:760px;width:100%;margin:0 auto;padding:0 14px}
+#levelBar{height:14px;background:#ffffff33;border-radius:999px;overflow:hidden}
+#levelFill{height:100%;width:0;background:#39ff6a;transition:width .08s}
+#levelTxt{text-align:center;font-size:14px;padding:4px}
 @keyframes pulse{50%{transform:scale(1.12)}}
 .note{text-align:center;font-size:13px;opacity:.8;padding:0 14px 12px}
 </style></head><body>
@@ -25,6 +29,7 @@ header{padding:14px;text-align:center}h1{margin:0;font-size:26px}.sub{opacity:.8
 <div id="who"></div>
 <div id="presence">Elegí quién sos para entrar 👆</div>
 <div id="msgs"></div>
+<div id="levelWrap"><div id="levelBar"><div id="levelFill"></div></div><div id="levelTxt">🎤 Grabando… hablá y mirá que la barrita se mueva</div></div>
 <div id="bar">
 <input id="txt" placeholder="Escribí algo..." autocomplete="off">
 <button id="rec" title="Grabar audio">🎤</button>
@@ -43,7 +48,7 @@ function saveHist(){localStorage.setItem("salita_hist",JSON.stringify(history.sl
 function render(m){
   const d=document.createElement("div");d.className="msg"+(m.name===me?" mine":"");
   const n=document.createElement("span");n.className="n";n.textContent=m.name;d.appendChild(n);
-  if(m.audio){const a=document.createElement("audio");a.controls=true;a.src=m.audio;d.appendChild(a);}
+  if(m.audio){const a=document.createElement("audio");a.controls=true;a.preload="metadata";a.setAttribute("playsinline","");a.src=m.audio;d.appendChild(a);}
   if(m.text){const t=document.createElement("span");t.textContent=m.text;d.appendChild(t);}
   msgsEl.appendChild(d);msgsEl.scrollTop=msgsEl.scrollHeight;
 }
@@ -78,30 +83,51 @@ document.getElementById("send").onclick=()=>{
   sendMsg({text:t.value.trim()});t.value="";
 };
 document.getElementById("txt").addEventListener("keydown",e=>{if(e.key==="Enter")document.getElementById("send").click();});
-let recorder=null,chunks=[];
+let recording=false,audioCtx=null,micStream=null,processor=null,pcmChunks=[],peak=0,sampleRate=44100;
 const recBtn=document.getElementById("rec");
+function encodeWAV(samples,inRate){
+  const outRate=16000,ratio=inRate/outRate,outLen=Math.floor(samples.length/ratio);
+  const buf=new ArrayBuffer(44+outLen*2),v=new DataView(buf);
+  const wstr=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};
+  wstr(0,"RIFF");v.setUint32(4,36+outLen*2,true);wstr(8,"WAVEfmt ");v.setUint32(16,16,true);
+  v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,outRate,true);v.setUint32(28,outRate*2,true);
+  v.setUint16(32,2,true);v.setUint16(34,16,true);wstr(36,"data");v.setUint32(40,outLen*2,true);
+  for(let i=0;i<outLen;i++){let s=0,c=0;const a=Math.floor(i*ratio),b=Math.min(samples.length,Math.floor((i+1)*ratio));
+    for(let j=a;j<b;j++){s+=samples[j];c++;}s=c?s/c:0;s=Math.max(-1,Math.min(1,s));
+    v.setInt16(44+i*2,s<0?s*32768:s*32767,true);}
+  return new Blob([buf],{type:"audio/wav"});
+}
+async function stopRecording(){
+  recording=false;recBtn.classList.remove("recording");recBtn.textContent="🎤";
+  document.getElementById("levelWrap").style.display="none";
+  try{processor&&processor.disconnect();}catch(e){}
+  try{audioCtx&&await audioCtx.close();}catch(e){}
+  micStream&&micStream.getTracks().forEach(t=>t.stop());
+  const total=pcmChunks.reduce((a,c)=>a+c.length,0),samples=new Float32Array(total);
+  let off=0;pcmChunks.forEach(c=>{samples.set(c,off);off+=c.length;});pcmChunks=[];
+  if(total<sampleRate*0.4)return;
+  if(peak<0.01){alert("⚠️ No se escuchó nada: el micrófono no captó tu voz. Revisá que el micrófono correcto esté elegido y sin silenciar, y probá de nuevo mirando la barrita verde.");return;}
+  const blob=encodeWAV(samples,sampleRate);
+  const path="salita/"+Date.now()+"-"+Math.random().toString(36).slice(2,8)+".wav";
+  const up=await sb.storage.from("chat-imagenes").upload(path,blob,{contentType:"audio/wav"});
+  if(!up.error){const {data}=sb.storage.from("chat-imagenes").getPublicUrl(path);sendMsg({audio:data.publicUrl});}
+  else{const r=new FileReader();r.onload=()=>sendMsg({audio:r.result});r.readAsDataURL(blob);}
+}
 recBtn.onclick=async()=>{
-  if(recorder&&recorder.state==="recording"){recorder.stop();return;}
+  if(recording){await stopRecording();return;}
   if(!me){alert("Primero elegí quién sos 👆");return;}
   try{
-    const stream=await navigator.mediaDevices.getUserMedia({audio:true});
-    recorder=new MediaRecorder(stream);chunks=[];
-    recorder.ondataavailable=e=>chunks.push(e.data);
-    recorder.onstop=async()=>{
-      recBtn.classList.remove("recording");recBtn.textContent="🎤";
-      stream.getTracks().forEach(t=>t.stop());
-      const blob=new Blob(chunks,{type:recorder.mimeType||"audio/webm"});
-      const ext=(recorder.mimeType||"").includes("mp4")?"m4a":"webm";
-      const path="salita/"+Date.now()+"-"+Math.random().toString(36).slice(2,8)+"."+ext;
-      const up=await sb.storage.from("chat-imagenes").upload(path,blob,{contentType:blob.type});
-      if(!up.error){
-        const {data}=sb.storage.from("chat-imagenes").getPublicUrl(path);
-        sendMsg({audio:data.publicUrl});
-      }else{
-        const r=new FileReader();r.onload=()=>sendMsg({audio:r.result});r.readAsDataURL(blob);
-      }
-    };
-    recorder.start();recBtn.classList.add("recording");recBtn.textContent="⏹";
+    micStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
+    audioCtx=new (window.AudioContext||window.webkitAudioContext)();sampleRate=audioCtx.sampleRate;
+    const src=audioCtx.createMediaStreamSource(micStream);
+    processor=audioCtx.createScriptProcessor(4096,1,1);pcmChunks=[];peak=0;
+    const fill=document.getElementById("levelFill");
+    processor.onaudioprocess=e=>{const d=e.inputBuffer.getChannelData(0);pcmChunks.push(new Float32Array(d));
+      let m=0;for(let i=0;i<d.length;i++){const a=Math.abs(d[i]);if(a>m)m=a;}
+      if(m>peak)peak=m;fill.style.width=Math.min(100,Math.round(m*160))+"%";};
+    src.connect(processor);processor.connect(audioCtx.destination);
+    recording=true;recBtn.classList.add("recording");recBtn.textContent="⏹";
+    document.getElementById("levelWrap").style.display="block";
   }catch(e){alert("No pude usar el micrófono. Revisá el permiso del navegador.");}
 };
 </script></body></html>
