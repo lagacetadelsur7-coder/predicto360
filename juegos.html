@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Intensa Juegos — Cé vs Lali</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,Segoe UI,Roboto,sans-serif;background:radial-gradient(1200px 700px at 50% -10%,#3b1054,#12041f 60%,#07020f);color:#fff;min-height:100vh}
+h1{text-align:center;margin:14px 0 2px;font-size:34px;letter-spacing:2px;background:linear-gradient(90deg,#ff2fd6,#00e5ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{text-align:center;color:#d9c8ff;margin:0 0 14px}
+.wrap{max-width:980px;margin:0 auto;padding:10px}
+.card{background:rgba(255,255,255,.06);border:1px solid rgba(255,47,214,.45);border-radius:18px;padding:16px;box-shadow:0 0 24px rgba(255,47,214,.25);margin-bottom:14px}
+button{background:linear-gradient(135deg,#ff2fd6,#00b1ea);color:#fff;border:0;border-radius:12px;padding:12px 18px;font-size:16px;font-weight:700;cursor:pointer}
+button:disabled{opacity:.4}button.ghost{background:rgba(255,255,255,.1);border:1px solid #00e5ff}
+input{background:#1c0b33;color:#fff;border:1px solid #00e5ff;border-radius:10px;padding:11px;font-size:16px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:center}
+.tabs{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:10px 0}
+.tabs button{opacity:.6}.tabs button.on{opacity:1;outline:2px solid #fff}
+#status{text-align:center;font-size:17px;min-height:24px;color:#ffe9fb}
+.code{font-size:30px;letter-spacing:6px;font-weight:800;color:#00e5ff;text-align:center}
+#board{display:grid;grid-template-columns:repeat(8,1fr);width:min(92vw,560px);aspect-ratio:1;margin:12px auto;border:10px solid #4a2410;border-radius:10px;box-shadow:0 24px 40px rgba(0,0,0,.7);transform:perspective(900px) rotateX(7deg)}
+.sq{display:flex;align-items:center;justify-content:center;font-size:clamp(28px,7vw,52px);cursor:pointer;user-select:none;position:relative}
+.sq.l{background:linear-gradient(145deg,#f3d9b0,#e0b87e)}.sq.d{background:linear-gradient(145deg,#9c5a33,#6f3c1e)}
+.sq.sel{outline:4px solid #00e5ff;outline-offset:-4px}.sq.hint:after{content:"";width:26%;height:26%;border-radius:50%;background:rgba(0,229,255,.75);position:absolute}
+.piece{text-shadow:0 3px 2px rgba(0,0,0,.55);line-height:1}.pw{color:#fff}.pb{color:#161616}
+.hand{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;min-height:104px;margin:8px 0}
+.pc{width:70px;height:100px;border-radius:10px;background:linear-gradient(160deg,#fff,#e8e8f2);color:#111;position:relative;box-shadow:0 6px 14px rgba(0,0,0,.55);cursor:pointer;font-weight:800;padding:5px;font-size:17px;transition:transform .15s}
+.pc:hover{transform:translateY(-6px)}.pc.sel{outline:3px solid #00e5ff;transform:translateY(-10px)}
+.pc.red{color:#d40000}.pc .big{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:38px}
+.pc.back{background:repeating-linear-gradient(45deg,#7b1fa2 0 8px,#4a148c 8px 16px);border:3px solid #fff;cursor:default}
+.pc.small{width:54px;height:78px;font-size:14px}.pc.small .big{font-size:28px}
+.felt{background:radial-gradient(ellipse at center,#1e7a46,#0c4a29 70%);border:12px solid #4a2410;border-radius:60px;padding:18px 10px;box-shadow:inset 0 0 60px rgba(0,0,0,.6);margin:10px 0;text-align:center}
+.chip{display:inline-flex;width:46px;height:46px;border-radius:50%;align-items:center;justify-content:center;font-weight:800;font-size:12px;border:4px dashed #fff;box-shadow:0 4px 8px rgba(0,0,0,.5);margin:2px;color:#fff}
+.score{display:flex;justify-content:space-around;font-size:18px;flex-wrap:wrap;gap:8px}
+.log{max-height:110px;overflow:auto;font-size:14px;color:#e6dcff;background:rgba(0,0,0,.3);border-radius:10px;padding:8px;margin-top:10px}
+@media(max-width:640px){.pc{width:56px;height:82px}h1{font-size:26px}}
+</style></head><body>
+<h1>♟ INTENSA JUEGOS 🃏</h1><p class="sub">Cé vs Lali · en vivo, en tiempo real</p>
+<div class="wrap">
+<div class="card" id="lobby">
+ <div class="row"><label>Tu nombre <input id="name" value="Cé" maxlength="20"></label>
+ <button class="ghost" onclick="setName('Cé')">Soy Cé</button><button class="ghost" onclick="setName('Lali')">Soy Lali</button></div>
+ <div class="tabs" id="gtabs"></div>
+ <div class="row"><button onclick="createRoom(false)">Crear sala</button>
+ <input id="joinCode" placeholder="Código" maxlength="4" style="width:110px;text-transform:uppercase">
+ <button onclick="joinRoom()">Entrar con código</button>
+ <button class="ghost" onclick="createRoom(true)">Jugar solo vs la compu</button></div>
+ <p style="text-align:center;color:#d9c8ff">Uno crea la sala y le pasa el código al otro. Entran desde la compu o el celular.</p>
+ <div class="code" id="roomCode"></div>
+</div>
+<div class="card" id="gameCard" style="display:none">
+ <div id="status"></div><div id="game"></div>
+ <div class="row" style="margin-top:10px"><button class="ghost" onclick="sendAction({type:'newMatch'})">Nueva partida</button>
+ <button class="ghost" onclick="location.reload()">Salir</button></div>
+ <div class="log" id="log"></div>
+</div></div>
+<script>
+"use strict";
+const SUPABASE_URL="https://lhatspnvxujisxyigvbp.supabase.co";
+const SUPABASE_KEY="sb_publishable_mtsrlTdaQCgMKzfOobIpiQ_G_Io0CiH";
+const GAMES={ajedrez:"♟ Ajedrez",poker:"🃏 Póker",chinchon:"🎴 Chinchón",truco:"🇦🇷 Truco"};
+let myGame="ajedrez",role=null,room=null,channel=null,solo=false,myName="Cé",S=null,sel=null;
+function setName(n){document.getElementById("name").value=n}
+function log(m){const el=document.getElementById("log");if(el){el.innerHTML+=m+"<br>";el.scrollTop=el.scrollHeight}}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));const t=a[i];a[i]=a[j];a[j]=t}return a}
+function clone(o){return JSON.parse(JSON.stringify(o))}
+/* CHESS */
+const GLYPH={k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟"};
+function chessInit(names){const back=["r","n","b","q","k","b","n","r"],b=Array(64).fill(null);
+ for(let i=0;i<8;i++){b[i]={t:back[i],c:"b"};b[8+i]={t:"p",c:"b"};b[48+i]={t:"p",c:"w"};b[56+i]={t:back[i],c:"w"}}
+ return{game:"ajedrez",board:b,turn:"w",castle:{wK:1,wQ:1,bK:1,bQ:1},ep:-1,over:"",names:names,msg:"Blancas mueven"}}
+function inside(x,y){return x>=0&&x<8&&y>=0&&y<8}
+function attacked(b,sq,by){const x=sq%8,y=(sq/8)|0;
+ const kn=[[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]];
+ for(const d of kn)if(inside(x+d[0],y+d[1])){const p=b[(y+d[1])*8+x+d[0]];if(p&&p.c===by&&p.t==="n")return true}
+ for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++){if(!dx&&!dy)continue;if(inside(x+dx,y+dy)){const p=b[(y+dy)*8+x+dx];if(p&&p.c===by&&p.t==="k")return true}}
+ const pd=by==="w"?1:-1;for(const dx of[-1,1])if(inside(x+dx,y+pd)){const p=b[(y+pd)*8+x+dx];if(p&&p.c===by&&p.t==="p")return true}
+ const sets=[{dirs:[[1,0],[-1,0],[0,1],[0,-1]],types:"rq"},{dirs:[[1,1],[1,-1],[-1,1],[-1,-1]],types:"bq"}];
+ for(const set of sets)for(const d of set.dirs){let nx=x,ny=y;while(true){nx+=d[0];ny+=d[1];if(!inside(nx,ny))break;const p=b[ny*8+nx];if(p){if(p.c===by&&set.types.includes(p.t))return true;break}}}
+ return false}
+function pseudo(st,sq){const b=st.board,p=b[sq];if(!p)return[];const x=sq%8,y=(sq/8)|0,out=[];
+ const add=(nx,ny)=>{if(!inside(nx,ny))return false;const t=b[ny*8+nx];if(!t||t.c!==p.c)out.push({from:sq,to:ny*8+nx});return!t};
+ if(p.t==="p"){const d=p.c==="w"?-1:1,start=p.c==="w"?6:1,last=p.c==="w"?0:7;
+  if(inside(x,y+d)&&!b[(y+d)*8+x]){out.push({from:sq,to:(y+d)*8+x,promo:(y+d)===last});if(y===start&&!b[(y+2*d)*8+x])out.push({from:sq,to:(y+2*d)*8+x,dbl:1})}
+  for(const dx of[-1,1]){if(!inside(x+dx,y+d))continue;const to=(y+d)*8+x+dx,t=b[to];
+   if(t&&t.c!==p.c)out.push({from:sq,to,promo:(y+d)===last});else if(to===st.ep)out.push({from:sq,to,epCap:1})}}
+ else if(p.t==="n")for(const d of[[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]])add(x+d[0],y+d[1]);
+ else if(p.t==="k"){for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++)if(dx||dy)add(x+dx,y+dy);
+  const home=p.c==="w"?60:4,enemy=p.c==="w"?"b":"w";
+  if(sq===home&&!attacked(b,home,enemy)){
+   if(st.castle[p.c+"K"]&&!b[home+1]&&!b[home+2]&&!attacked(b,home+1,enemy)&&!attacked(b,home+2,enemy))out.push({from:sq,to:home+2,castle:"K"});
+   if(st.castle[p.c+"Q"]&&!b[home-1]&&!b[home-2]&&!b[home-3]&&!attacked(b,home-1,enemy)&&!attacked(b,home-2,enemy))out.push({from:sq,to:home-2,castle:"Q"})}}
+ else{const dirs=p.t==="r"?[[1,0],[-1,0],[0,1],[0,-1]]:p.t==="b"?[[1,1],[1,-1],[-1,1],[-1,-1]]:[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+  for(const d of dirs){let nx=x,ny=y;while(true){nx+=d[0];ny+=d[1];if(!add(nx,ny))break}}}
+ return out}
+function applyChess(st,m,promo){const b=st.board,p=b[m.from];b[m.to]=p;b[m.from]=null;
+ if(m.epCap)b[m.to+(p.c==="w"?8:-8)]=null;
+ if(m.castle==="K"){b[m.to-1]=b[m.to+1];b[m.to+1]=null}if(m.castle==="Q"){b[m.to+1]=b[m.to-2];b[m.to-2]=null}
+ if(p.t==="p"&&(m.to<8||m.to>55))p.t=promo||"q";
+ if(p.t==="k"){st.castle[p.c+"K"]=0;st.castle[p.c+"Q"]=0}
+ const rookSq={63:"wK",56:"wQ",7:"bK",0:"bQ"};if(rookSq[m.from])st.castle[rookSq[m.from]]=0;if(rookSq[m.to])st.castle[rookSq[m.to]]=0;
+ st.ep=m.dbl?(m.from+m.to)/2:-1;st.turn=p.c==="w"?"b":"w";return st}
+function legalMoves(st,color){const out=[];for(let sq=0;sq<64;sq++){const p=st.board[sq];if(!p||p.c!==color)continue;
+ for(const m of pseudo(st,sq)){const c=clone(st);applyChess(c,m,"q");const k=c.board.findIndex(q=>q&&q.t==="k"&&q.c===color);
+  if(!attacked(c.board,k,color==="w"?"b":"w"))out.push(m)}}return out}
+function chessMove(st,m,promo){if(st.over)return false;const legal=legalMoves(st,st.turn).find(x=>x.from===m.from&&x.to===m.to);if(!legal)return false;
+ applyChess(st,legal,promo);const moves=legalMoves(st,st.turn),k=st.board.findIndex(q=>q&&q.t==="k"&&q.c===st.turn);
+ const chk=attacked(st.board,k,st.turn==="w"?"b":"w");
+ if(!moves.length)st.over=chk?("¡Jaque mate! Gana "+(st.turn==="w"?st.names[1]:st.names[0])):"Tablas por ahogado";
+ st.msg=st.over||((st.turn==="w"?"Blancas ("+st.names[0]+")":"Negras ("+st.names[1]+")")+" mueven"+(chk?" · ¡Jaque!":""));return true}
+function chessBot(st){const ms=legalMoves(st,"b");if(!ms.length)return;const val={p:1,n:3,b:3,r:5,q:9,k:0};
+ ms.sort((a,b2)=>((st.board[b2.to]?val[st.board[b2.to].t]:0)+Math.random()*0.6)-((st.board[a.to]?val[st.board[a.to].t]:0)+Math.random()*0.6));
+ chessMove(st,ms[0],"q")}
+/* CARDS */
+function frenchDeck(){const d=[];for(const s of["♠","♥","♦","♣"])for(let r=2;r<=14;r++)d.push({r:r,s:s});return shuffle(d)}
+function spanishDeck(){const d=[];for(const s of["oros","copas","espadas","bastos"])for(const r of[1,2,3,4,5,6,7,10,11,12])d.push({r:r,s:s});return shuffle(d)}
+const SUITICON={oros:"🪙",copas:"🏆",espadas:"⚔️",bastos:"🏏"};
+function cardHTML(c,opts){opts=opts||{};if(!c||opts.back)return'<div class="pc back'+(opts.small?" small":"")+'"></div>';
+ if(c.s.length===1){const red=c.s==="♥"||c.s==="♦",lab=c.r===14?"A":c.r===13?"K":c.r===12?"Q":c.r===11?"J":c.r;
+  return'<div class="pc '+(red?"red":"")+(opts.small?" small":"")+(opts.sel?" sel":"")+'"'+(opts.onclick?' onclick="'+opts.onclick+'"':"")+'>'+lab+c.s+'<div class="big">'+c.s+'</div></div>'}
+ return'<div class="pc'+(opts.small?" small":"")+(opts.sel?" sel":"")+'"'+(opts.onclick?' onclick="'+opts.onclick+'"':"")+'>'+c.r+'<div class="big">'+SUITICON[c.s]+'</div><div style="position:absolute;bottom:4px;left:6px;font-size:12px">'+c.s+'</div></div>'}
+/* POKER heads-up */
+function eval5(cards){const rs=cards.map(c=>c.r).sort((a,b)=>b-a),flush=cards.every(c=>c.s===cards[0].s);
+ const uniq=[...new Set(rs)];let straight=0;
+ if(uniq.length===5){if(uniq[0]-uniq[4]===4)straight=uniq[0];if(uniq.join()==="14,5,4,3,2")straight=5}
+ const counts={};rs.forEach(r=>counts[r]=(counts[r]||0)+1);
+ const groups=Object.entries(counts).map(e=>[+e[1],+e[0]]).sort((a,b)=>b[0]-a[0]||b[1]-a[1]);
+ let cat=0,tie=rs;
+ if(straight&&flush){cat=8;tie=[straight]}else if(groups[0][0]===4){cat=7;tie=groups.map(g=>g[1])}
+ else if(groups[0][0]===3&&groups[1][0]===2){cat=6;tie=groups.map(g=>g[1])}
+ else if(flush)cat=5;else if(straight){cat=4;tie=[straight]}
+ else if(groups[0][0]===3){cat=3;tie=groups.map(g=>g[1])}
+ else if(groups[0][0]===2&&groups[1][0]===2){cat=2;tie=groups.map(g=>g[1])}
+ else if(groups[0][0]===2){cat=1;tie=groups.map(g=>g[1])}
+ return[cat].concat(tie)}
+function eval7(cards){let best=null;for(let a=0;a<7;a++)for(let b=a+1;b<7;b++){const five=cards.filter((_,i)=>i!==a&&i!==b);const v=eval5(five);
+ if(!best||cmpScore(v,best)>0)best=v}return best}
+function cmpScore(a,b){for(let i=0;i<Math.max(a.length,b.length);i++){const d=(a[i]||0)-(b[i]||0);if(d)return d}return 0}
+const HANDNAMES=["Carta alta","Par","Doble par","Trío","Escalera","Color","Full","Póker","Escalera de color"];
+function pokerInit(names){const st={game:"poker",names:names,stacks:[1000,1000],dealer:0,msg:"",over:""};pokerHand(st);return st}
+function pokerHand(st){if(st.stacks[0]<=0||st.stacks[1]<=0){st.over="¡"+(st.stacks[0]>0?st.names[0]:st.names[1])+" se quedó con todas las fichas!";st.phase="over";return}
+ st.deck=frenchDeck();st.hole=[st.deck.splice(0,2),st.deck.splice(0,2)];st.board=[];st.pot=0;st.bets=[0,0];st.folded=[false,false];
+ st.phase="preflop";st.acted=[false,false];
+ const sb=st.dealer,bb=1-st.dealer;postBlind(st,sb,10);postBlind(st,bb,20);st.toAct=sb;st.showdown=false;
+ st.msg="Mano nueva · ciega chica "+st.names[sb]+" (10), grande "+st.names[bb]+" (20). Habla "+st.names[sb]}
+function postBlind(st,p,amt){amt=Math.min(amt,st.stacks[p]);st.stacks[p]-=amt;st.bets[p]+=amt;st.pot+=amt}
+function pokerAct(st,p,act,amt){if(st.phase==="over"||st.phase==="showdown"||p!==st.toAct)return false;const o=1-p;
+ const toCall=st.bets[o]-st.bets[p];
+ if(act==="fold"){st.folded[p]=true;st.stacks[o]+=st.pot;st.msg=st.names[p]+" se retira. "+st.names[o]+" gana "+st.pot;st.pot=0;st.phase="showdown";st.showdown=false;return true}
+ if(act==="call"||act==="check"){const pay=Math.min(Math.max(toCall,0),st.stacks[p]);st.stacks[p]-=pay;st.bets[p]+=pay;st.pot+=pay;st.acted[p]=true}
+ else if(act==="raise"){amt=Math.max(amt||40,toCall+20);const pay=Math.min(amt,st.stacks[p]);if(pay<=toCall&&st.stacks[p]>toCall)return false;
+  st.stacks[p]-=pay;st.bets[p]+=pay;st.pot+=pay;st.acted[p]=true;st.acted[o]=false}
+ else return false;
+ const allin=st.stacks[0]===0||st.stacks[1]===0;
+ if(st.bets[0]===st.bets[1]&&st.acted[0]&&st.acted[1]||allin&&(st.bets[0]===st.bets[1]||st.stacks[p]===0))return pokerNext(st);
+ st.toAct=o;st.msg="Habla "+st.names[o]+(st.bets[p]>st.bets[o]?" · para igualar: "+(st.bets[p]-st.bets[o]):"");return true}
+function pokerNext(st){st.bets=[0,0];st.acted=[false,false];
+ const deal=n=>{st.deck.pop();st.board.push.apply(st.board,st.deck.splice(0,n))};
+ if(st.phase==="preflop"){st.phase="flop";deal(3)}else if(st.phase==="flop"){st.phase="turn";deal(1)}
+ else if(st.phase==="turn"){st.phase="river";deal(1)}
+ else if(st.phase==="river")return pokerShowdown(st);
+ if(st.stacks[0]===0||st.stacks[1]===0){while(st.board.length<5)deal(st.board.length===0?3:1);return pokerShowdown(st)}
+ st.toAct=1-st.dealer;st.msg=st.phase.toUpperCase()+" · habla "+st.names[st.toAct];return true}
+function pokerShowdown(st){st.phase="showdown";st.showdown=true;
+ const a=eval7(st.hole[0].concat(st.board)),b=eval7(st.hole[1].concat(st.board)),c=cmpScore(a,b);
+ let txt;if(c>0){st.stacks[0]+=st.pot;txt=st.names[0]+" gana "+st.pot+" con "+HANDNAMES[a[0]]}
+ else if(c<0){st.stacks[1]+=st.pot;txt=st.names[1]+" gana "+st.pot+" con "+HANDNAMES[b[0]]}
+ else{st.stacks[0]+=Math.floor(st.pot/2);st.stacks[1]+=st.pot-Math.floor(st.pot/2);txt="Empate, se reparten el pozo"}
+ st.msg=txt+" · "+st.names[0]+": "+HANDNAMES[a[0]]+" / "+st.names[1]+": "+HANDNAMES[b[0]];st.pot=0;return true}
+function pokerBot(st){if(st.toAct!==1||st.phase==="showdown"||st.phase==="over")return;
+ const toCall=st.bets[0]-st.bets[1],strength=st.hole[1].reduce((s,c)=>s+c.r,0);
+ if(toCall>120&&strength<18)return pokerAct(st,1,"fold");
+ if(Math.random()<0.18&&st.stacks[1]>80)return pokerAct(st,1,"raise",toCall+40);
+ return pokerAct(st,1,toCall>0?"call":"check")}
+/* CHINCHON */
+function meldsOf(hand){const melds=[];const byRank={},bySuit={};
+ hand.forEach((c,i)=>{(byRank[c.r]=byRank[c.r]||[]).push(i);(bySuit[c.s]=bySuit[c.s]||[]).push(i)});
+ for(const r in byRank){const idx=byRank[r];if(idx.length>=3){melds.push(idx.slice(0,3));if(idx.length===4)melds.push(idx)}}
+ const order=[1,2,3,4,5,6,7,10,11,12];
+ for(const s in bySuit){const idx=bySuit[s].slice().sort((a,b)=>order.indexOf(hand[a].r)-order.indexOf(hand[b].r));
+  for(let i=0;i<idx.length;i++){const run=[idx[i]];for(let j=i+1;j<idx.length;j++){
+   if(order.indexOf(hand[idx[j]].r)===order.indexOf(hand[run[run.length-1]].r)+1){run.push(idx[j]);if(run.length>=3)melds.push(run.slice())}else break}}}
+ return melds}
+function deadwood(hand){let best=hand.reduce((s,c)=>s+Math.min(c.r,10),0);const melds=meldsOf(hand);
+ function rec(used,covered){best=Math.min(best,hand.reduce((s,c,i)=>s+(covered.includes(i)?0:Math.min(c.r,10)),0));
+  for(const m of melds){if(m.some(i=>covered.includes(i)))continue;rec(used+1,covered.concat(m))}}
+ rec(0,[]);return best}
+function chinchonInit(names){const st={game:"chinchon",names:names,scores:[0,0],dealer:0,msg:"",over:""};chinchonRound(st);return st}
+function chinchonRound(st){st.deck=spanishDeck();st.hands=[st.deck.splice(0,7),st.deck.splice(0,7)];
+ st.discard=[st.deck.pop()];st.turn=1-st.dealer;st.phase="draw";st.reveal=false;
+ st.msg="Ronda nueva · roba "+st.names[st.turn]}
+function chinchonAct(st,p,act,idx){if(st.over||p!==st.turn)return false;
+ if(act==="drawDeck"&&st.phase==="draw"){if(!st.deck.length){st.deck=shuffle(st.discard.splice(0,st.discard.length-1))}st.hands[p].push(st.deck.pop());st.phase="discard";st.msg=st.names[p]+" robó del mazo · descartá una carta";return true}
+ if(act==="drawDiscard"&&st.phase==="draw"){st.hands[p].push(st.discard.pop());st.phase="discard";st.msg=st.names[p]+" levantó del descarte · descartá una";return true}
+ if((act==="discard"||act==="close")&&st.phase==="discard"){const hand=st.hands[p];if(idx<0||idx>=hand.length)return false;
+  const rest=hand.filter((_,i)=>i!==idx),dw=deadwood(rest);
+  if(act==="close"&&dw>5){st.msg="Para cerrar necesitás quedar con 5 puntos o menos sueltos (tenés "+dw+")";return true}
+  st.discard.push(hand.splice(idx,1)[0]);
+  if(act==="close")return chinchonClose(st,p,dw);
+  st.turn=1-p;st.phase="draw";st.msg="Roba "+st.names[st.turn];return true}
+ return false}
+function chinchonClose(st,p,dw){const o=1-p,odw=deadwood(st.hands[o]);st.reveal=true;st.phase="roundEnd";
+ st.scores[p]+=dw===0?-10:dw;st.scores[o]+=odw;
+ st.msg=st.names[p]+" cerró con "+dw+" · "+st.names[o]+" suma "+odw+". Puntaje: "+st.names[0]+" "+st.scores[0]+" — "+st.names[1]+" "+st.scores[1];
+ if(st.scores[0]>=100||st.scores[1]>=100)st.over="¡"+(st.scores[0]<st.scores[1]?st.names[0]:st.names[1])+" gana el chinchón!";
+ st.dealer=1-st.dealer;return true}
+function chinchonBot(st){if(st.turn!==1||st.over||st.phase==="roundEnd")return;
+ if(st.phase==="draw"){const top=st.discard[st.discard.length-1];
+  const withTop=deadwood(st.hands[1].concat([top]).slice(0,7));
+  return chinchonAct(st,1,Math.random()<0.35?"drawDiscard":"drawDeck")}
+ let bestIdx=0,bestDw=999;st.hands[1].forEach((c,i)=>{const dw=deadwood(st.hands[1].filter((_,j)=>j!==i));if(dw<bestDw){bestDw=dw;bestIdx=i}});
+ return chinchonAct(st,1,bestDw<=5?"close":"discard",bestIdx)}
+/* TRUCO */
+function trucoPower(c){const key=c.r+"-"+c.s;
+ const table={"1-espadas":14,"1-bastos":13,"7-espadas":12,"7-oros":11,"3-oros":10,"3-copas":10,"3-espadas":10,"3-bastos":10,
+ "2-oros":9,"2-copas":9,"2-espadas":9,"2-bastos":9,"1-oros":8,"1-copas":8,"12-oros":7,"12-copas":7,"12-espadas":7,"12-bastos":7,
+ "11-oros":6,"11-copas":6,"11-espadas":6,"11-bastos":6,"10-oros":5,"10-copas":5,"10-espadas":5,"10-bastos":5,
+ "7-copas":4,"7-bastos":4,"6-oros":3,"6-copas":3,"6-espadas":3,"6-bastos":3,"5-oros":2,"5-copas":2,"5-espadas":2,"5-bastos":2,
+ "4-oros":1,"4-copas":1,"4-espadas":1,"4-bastos":1};return table[key]||0}
+function envidoVal(hand){let best=0;for(const c of hand)best=Math.max(best,c.r>=10?0:c.r);
+ for(let i=0;i<3;i++)for(let j=i+1;j<3;j++)if(hand[i].s===hand[j].s)
+  best=Math.max(best,20+(hand[i].r>=10?0:hand[i].r)+(hand[j].r>=10?0:hand[j].r));return best}
+function trucoInit(names){const st={game:"truco",names:names,scores:[0,0],mano:0,msg:"",over:""};trucoHand(st);return st}
+function trucoHand(st){st.deck=spanishDeck();st.hands=[st.deck.splice(0,3),st.deck.splice(0,3)];
+ st.played=[[],[]];st.tricks=[];st.turn=st.mano;st.trucoPts=1;st.trucoCalled=false;st.envidoDone=false;st.pending=null;st.phase="play";st.revealEnvido=false;
+ st.msg="Mano de "+st.names[st.mano]+" · juega "+st.names[st.turn]}
+function trucoWinner(st){const w=st.tricks;if(w.length>=2){if(w[0]!==null&&w[0]===w[1])return w[0];
+  if(w[0]===null&&w[1]!==null)return w[1];if(w[1]===null&&w[0]!==null)return w[0]}
+ if(w.length===3){const c=[0,0];w.forEach(x=>{if(x!==null)c[x]++});if(c[0]!==c[1])return c[0]>c[1]?0:1;return st.mano}
+ return null}
+function trucoEndHand(st,winner,pts,why){st.scores[winner]+=pts;st.phase="handEnd";
+ st.msg=why+" · "+st.names[winner]+" suma "+pts+". Puntaje: "+st.names[0]+" "+st.scores[0]+" — "+st.names[1]+" "+st.scores[1];
+ if(st.scores[winner]>=30)st.over="¡"+st.names[winner]+" gana el truco a 30!";
+ st.mano=1-st.mano;return true}
+function trucoAct(st,p,act,idx){if(st.over||st.phase==="handEnd")return false;
+ if(st.pending){if(p!==st.pending.to)return false;const from=st.pending.from,kind=st.pending.kind;st.pending=null;
+  if(act==="accept"){if(kind==="envido"){st.revealEnvido=true;const a=envidoVal(st.hands[0]),b=envidoVal(st.hands[1]);
+     let w=a===b?st.mano:(a>b?0:1);st.scores[w]+=2;st.envidoDone=true;
+     st.msg="Envido: "+st.names[0]+" "+a+" · "+st.names[1]+" "+b+" → suma 2 "+st.names[w];
+     if(st.scores[w]>=30)st.over="¡"+st.names[w]+" gana el truco a 30!";return true}
+    st.trucoPts=2;st.trucoCalled=true;st.msg="¡Truco aceptado! La mano vale 2";return true}
+  if(act==="reject"){if(kind==="envido"){st.scores[from]+=1;st.envidoDone=true;st.msg="Envido rechazado · suma 1 "+st.names[from];
+     if(st.scores[from]>=30)st.over="¡"+st.names[from]+" gana el truco a 30!";return true}
+   return trucoEndHand(st,from,1,"Truco rechazado")}
+  return false}
+ if(p!==st.turn)return false;
+ if(act==="envido"&&!st.envidoDone&&st.played[0].length===0&&st.played[1].length===0){
+  st.pending={kind:"envido",from:p,to:1-p};st.msg="¡Envido! canta "+st.names[p]+" · responde "+st.names[1-p];return true}
+ if(act==="truco"&&!st.trucoCalled){st.pending={kind:"truco",from:p,to:1-p};st.msg="¡Truco! canta "+st.names[p]+" · responde "+st.names[1-p];return true}
+ if(act==="play"){const hand=st.hands[p];if(idx<0||idx>=hand.length)return false;
+  st.played[p].push(hand.splice(idx,1)[0]);
+  const t=st.tricks.length;
+  if(st.played[0].length>t&&st.played[1].length>t){const a=trucoPower(st.played[0][t]),b=trucoPower(st.played[1][t]);
+   st.tricks.push(a===b?null:(a>b?0:1));
+   const w=trucoWinner(st);
+   if(w!==null)return trucoEndHand(st,w,st.trucoPts,"Fin de la mano");
+   st.turn=st.tricks[t]===null?st.mano:st.tricks[t];
+   st.msg=(st.tricks[t]===null?"Parda":("Baza para "+st.names[st.tricks[t]]))+" · juega "+st.names[st.turn];return true}
+  st.turn=1-p;st.msg="Juega "+st.names[st.turn];return true}
+ return false}
+function trucoBot(st){if(st.over||st.phase==="handEnd")return;
+ if(st.pending&&st.pending.to===1)return trucoAct(st,1,Math.random()<0.65?"accept":"reject");
+ if(st.turn!==1||st.pending)return;
+ if(!st.envidoDone&&envidoVal(st.hands[1])>=27&&Math.random()<0.7)return trucoAct(st,1,"envido");
+ if(!st.trucoCalled&&st.hands[1].some(c=>trucoPower(c)>=12)&&Math.random()<0.5)return trucoAct(st,1,"truco");
+ let idx=0;st.hands[1].forEach((c,i)=>{if(trucoPower(c)<trucoPower(st.hands[1][idx]))idx=i});
+ return trucoAct(st,1,"play",idx)}
+/* SYNC: host authoritative */
+function initState(game,names){if(game==="ajedrez")return chessInit(names);if(game==="poker")return pokerInit(names);
+ if(game==="chinchon")return chinchonInit(names);return trucoInit(names)}
+function filtered(st,forPlayer){const c=clone(st);
+ if(c.game==="poker"&&!c.showdown&&c.phase!=="over"){c.hole[1-forPlayer]=[null,null];delete c.deck}
+ if(c.game==="chinchon"&&!c.reveal){c.hands[1-forPlayer]=c.hands[1-forPlayer].map(()=>null);c.deckCount=c.deck.length;delete c.deck}
+ if(c.game==="truco"){c.hands[1-forPlayer]=c.hands[1-forPlayer].map(()=>null);delete c.deck}
+ return c}
+function broadcastState(){if(solo||!channel)return;
+ channel.send({type:"broadcast",event:"state",payload:{to:1,state:filtered(S,1)}})}
+function applyAction(p,a){if(!S)return;
+ if(a.type==="newMatch"){const names=S.names;S=initState(S.game,names);log("Nueva partida")}
+ else if(S.game==="ajedrez"){if((p===0&&S.turn==="w")||(p===1&&S.turn==="b"))chessMove(S,a.move,a.promo)}
+ else if(S.game==="poker"){if(a.type==="nextHand"&&S.phase==="showdown"){S.dealer=1-S.dealer;pokerHand(S)}else pokerAct(S,p,a.act,a.amt)}
+ else if(S.game==="chinchon"){if(a.type==="nextRound"&&S.phase==="roundEnd"&&!S.over)chinchonRound(S);else chinchonAct(S,p,a.act,a.idx)}
+ else if(S.game==="truco"){if(a.type==="nextHand"&&S.phase==="handEnd"&&!S.over)trucoHand(S);else trucoAct(S,p,a.act,a.idx)}
+ maybeBot();broadcastState();render()}
+function maybeBot(){if(!solo||!S)return;let guard=0;
+ const botTurn=()=>S&&!S.over&&((S.game==="ajedrez"&&S.turn==="b")||
+  (S.game==="poker"&&S.toAct===1&&S.phase!=="showdown")||
+  (S.game==="chinchon"&&S.turn===1&&S.phase!=="roundEnd")||
+  (S.game==="truco"&&((S.pending&&S.pending.to===1)||(S.turn===1&&!S.pending))&&S.phase!=="handEnd"));
+ function step(){if(!botTurn()||guard++>20)return;
+  if(S.game==="ajedrez")chessBot(S);else if(S.game==="poker")pokerBot(S);
+  else if(S.game==="chinchon")chinchonBot(S);else trucoBot(S);
+  render();if(botTurn())setTimeout(step,700)}
+ if(botTurn())setTimeout(step,700)}
+function sendAction(a){if(role==="host")applyAction(0,a);
+ else if(channel)channel.send({type:"broadcast",event:"action",payload:a})}
+function connect(code){const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+ channel=sb.channel("juegos-"+code,{config:{broadcast:{self:false}}});
+ channel.on("broadcast",{event:"hello"},msg=>{if(role!=="host")return;
+  S.names[1]=msg.payload.name;S.msg=S.msg+" · ¡"+msg.payload.name+" entró a la sala!";log(msg.payload.name+" entró");broadcastState();render()});
+ channel.on("broadcast",{event:"action"},msg=>{if(role==="host")applyAction(1,msg.payload)});
+ channel.on("broadcast",{event:"state"},msg=>{if(role==="guest"&&msg.payload.to===1){S=msg.payload.state;render()}});
+ return channel.subscribe()}
+function showGame(){document.getElementById("lobby").style.display="none";document.getElementById("gameCard").style.display="block"}
+function createRoom(isSolo){myName=document.getElementById("name").value||"Cé";solo=isSolo;role="host";
+ room=Array.from({length:4},()=>"ABCDEFGHJKMNPQRSTUVWXYZ23456789"[Math.floor(Math.random()*31)]).join("");
+ S=initState(myGame,[myName,solo?"La compu":"Esperando rival…"]);showGame();
+ document.getElementById("roomCode").textContent=solo?"":("Código de sala: "+room);
+ if(!solo){connect(room);log("Sala creada. Pasale el código "+room+" a tu rival")}
+ render()}
+function joinRoom(){myName=document.getElementById("name").value||"Lali";role="guest";solo=false;
+ room=document.getElementById("joinCode").value.trim().toUpperCase();if(room.length!==4){alert("Escribí el código de 4 letras");return}
+ showGame();document.getElementById("status").textContent="Conectando a la sala "+room+"…";
+ const ch=connect(room);
+ ch.then(()=>{setTimeout(()=>channel.send({type:"broadcast",event:"hello",payload:{name:myName}}),600);
+  setTimeout(()=>{if(!S)channel.send({type:"broadcast",event:"hello",payload:{name:myName}})},2500)})}
+/* RENDER */
+function me(){return role==="host"?0:1}
+function render(){if(!S)return;document.getElementById("status").textContent=(S.over||S.msg||"");
+ const g=document.getElementById("game");
+ if(S.game==="ajedrez")g.innerHTML=renderChess();
+ else if(S.game==="poker")g.innerHTML=renderPoker();
+ else if(S.game==="chinchon")g.innerHTML=renderChinchon();
+ else g.innerHTML=renderTruco()}
+function renderChess(){const flip=me()===1;let hints=[];
+ if(sel!==null&&((me()===0&&S.turn==="w")||(me()===1&&S.turn==="b")))
+  hints=legalMoves(S,S.turn).filter(m=>m.from===sel).map(m=>m.to);
+ let h='<div class="score"><span>⚪ '+S.names[0]+'</span><span>⚫ '+S.names[1]+'</span></div><div id="board">';
+ for(let i=0;i<64;i++){const sq=flip?63-i:i,x=sq%8,y=(sq/8)|0,p=S.board[sq];
+  h+='<div class="sq '+(((x+y)%2)?"d":"l")+(sel===sq?" sel":"")+(hints.includes(sq)?" hint":"")+'" onclick="clickSq('+sq+')">'
+   +(p?'<span class="piece '+(p.c==="w"?"pw":"pb")+'">'+GLYPH[p.t]+'</span>':"")+'</div>'}
+ return h+"</div>"}
+function clickSq(sq){const myColor=me()===0?"w":"b";if(S.turn!==myColor||S.over)return;
+ if(sel!==null){const m=legalMoves(S,myColor).find(x=>x.from===sel&&x.to===sq);
+  if(m){let promo="q";if(m.promo){promo=(prompt("Coronación: q reina, r torre, b alfil, n caballo","q")||"q").toLowerCase();
+    if(!"qrbn".includes(promo))promo="q"}
+   sel=null;sendAction({move:{from:m.from,to:m.to},promo:promo});return}}
+ const p=S.board[sq];sel=(p&&p.c===myColor)?sq:null;render()}
+function chipsHTML(amt){const cols=[[100,"#111"],[25,"#1e7a46"],[10,"#1565c0"],[5,"#c62828"]];let h="";
+ for(const c of cols){const n=Math.floor(amt/c[0]);amt%=c[0];for(let i=0;i<Math.min(n,6);i++)h+='<span class="chip" style="background:'+c[1]+'">'+c[0]+'</span>'}
+ return h||'<span class="chip" style="background:#555">0</span>'}
+function renderPoker(){const m=me(),o=1-m,toCall=S.bets?S.bets[o]-S.bets[m]:0,myTurn=S.toAct===m&&S.phase!=="showdown"&&!S.over;
+ let h='<div class="felt"><div>'+S.names[o]+' · '+S.stacks[o]+' fichas'+(S.dealer===o?" · botón":"")+'</div><div class="hand">'
+  +S.hole[o].map(c=>cardHTML(c,{back:!S.showdown,small:true})).join("")+'</div>'
+  +'<div class="hand">'+(S.board.length?S.board.map(c=>cardHTML(c)).join(""):'<span style="align-self:center">— mesa —</span>')+'</div>'
+  +'<div>Pozo: <b>'+S.pot+'</b></div><div>'+chipsHTML(S.pot)+'</div>'
+  +'<div class="hand">'+S.hole[m].map(c=>cardHTML(c)).join("")+'</div>'
+  +'<div>'+S.names[m]+' (vos) · '+S.stacks[m]+' fichas'+(S.dealer===m?" · botón":"")+'</div></div>';
+ if(S.phase==="showdown"&&!S.over)h+='<div class="row"><button onclick="sendAction({type:\'nextHand\'})">Siguiente mano</button></div>';
+ else if(myTurn)h+='<div class="row"><button onclick="pokerBtn(\'fold\')">Retirarse</button>'
+  +(toCall>0?'<button onclick="pokerBtn(\'call\')">Igualar '+toCall+'</button>':'<button onclick="pokerBtn(\'check\')">Pasar</button>')
+  +'<input id="raiseAmt" type="number" value="'+(toCall+40)+'" min="'+(toCall+20)+'" step="10" style="width:100px">'
+  +'<button onclick="pokerBtn(\'raise\')">Subir</button><button class="ghost" onclick="pokerBtn(\'allin\')">All-in</button></div>';
+ return h}
+function pokerBtn(act){if(act==="allin")return sendAction({act:"raise",amt:999999});
+ const amt=act==="raise"?parseInt(document.getElementById("raiseAmt").value||"40",10):0;sendAction({act:act,amt:amt})}
+function renderChinchon(){const m=me(),o=1-m,myTurn=S.turn===m&&!S.over&&S.phase!=="roundEnd";
+ let h='<div class="score"><span>'+S.names[0]+': '+S.scores[0]+' pts</span><span>'+S.names[1]+': '+S.scores[1]+' pts</span><span>Meta: no llegar a 100</span></div>'
+  +'<div style="text-align:center">'+S.names[o]+'</div><div class="hand">'
+  +S.hands[o].map(c=>cardHTML(c,{back:!S.reveal,small:true})).join("")+'</div>'
+  +'<div class="felt"><div class="row"><div>Mazo<div class="hand">'+cardHTML(null,{back:true,onclick:""})+'</div>'
+  +(myTurn&&S.phase==="draw"?'<button onclick="sendAction({act:\'drawDeck\'})">Robar del mazo</button>':"")+'</div>'
+  +'<div>Descarte<div class="hand">'+cardHTML(S.discard[S.discard.length-1])+'</div>'
+  +(myTurn&&S.phase==="draw"?'<button onclick="sendAction({act:\'drawDiscard\'})">Levantar descarte</button>':"")+'</div></div></div>'
+  +'<div style="text-align:center">'+S.names[m]+' (vos) · puntos sueltos: '+deadwood(S.hands[m])+'</div><div class="hand">'
+  +S.hands[m].map((c,i)=>cardHTML(c,{sel:sel===i,onclick:"selCard("+i+")"})).join("")+'</div>';
+ if(myTurn&&S.phase==="discard")h+='<div class="row"><button onclick="chinchonBtn(\'discard\')">Descartar elegida</button>'
+  +'<button onclick="chinchonBtn(\'close\')">Cerrar (cortar)</button></div>';
+ if(S.phase==="roundEnd"&&!S.over)h+='<div class="row"><button onclick="sendAction({type:\'nextRound\'})">Siguiente ronda</button></div>';
+ return h}
+function selCard(i){sel=sel===i?null:i;render()}
+function chinchonBtn(act){if(sel===null){alert("Primero tocá una carta");return}const i=sel;sel=null;sendAction({act:act,idx:i})}
+function renderTruco(){const m=me(),o=1-m;
+ let h='<div class="score"><span>'+S.names[0]+': '+S.scores[0]+'</span><span>Vale '+S.trucoPts+'</span><span>'+S.names[1]+': '+S.scores[1]+'</span><span>A 30</span></div>'
+  +'<div style="text-align:center">'+S.names[o]+'</div><div class="hand">'
+  +S.hands[o].map(c=>cardHTML(c,{back:true,small:true})).join("")+'</div>'
+  +'<div class="felt"><div class="row"><div>'+S.names[o]+'<div class="hand">'+S.played[o].map(c=>cardHTML(c,{small:true})).join("")+'</div></div>'
+  +'<div>'+S.names[m]+'<div class="hand">'+S.played[m].map(c=>cardHTML(c,{small:true})).join("")+'</div></div></div>'
+  +'<div>Bazas: '+S.tricks.map(t=>t===null?"parda":S.names[t]).join(" · ")+'</div></div>'
+  +'<div style="text-align:center">'+S.names[m]+' (vos) · tu envido: '+envidoVal(S.hands[m].concat(S.played[m]).slice(0,3))+'</div><div class="hand">'
+  +S.hands[m].map((c,i)=>cardHTML(c,{onclick:"trucoPlay("+i+")"})).join("")+'</div>';
+ if(S.pending&&S.pending.to===m)h+='<div class="row"><button onclick="sendAction({act:\'accept\'})">Quiero</button>'
+  +'<button class="ghost" onclick="sendAction({act:\'reject\'})">No quiero</button></div>';
+ else if(S.turn===m&&!S.pending&&S.phase==="play"&&!S.over)h+='<div class="row">'
+  +(!S.envidoDone&&!S.played[0].length&&!S.played[1].length?'<button onclick="sendAction({act:\'envido\'})">¡Envido!</button>':"")
+  +(!S.trucoCalled?'<button onclick="sendAction({act:\'truco\'})">¡Truco!</button>':"")+'</div>';
+ if(S.phase==="handEnd"&&!S.over)h+='<div class="row"><button onclick="sendAction({type:\'nextHand\'})">Siguiente mano</button></div>';
+ return h}
+function trucoPlay(i){if(S.pending||S.turn!==me())return;sendAction({act:"play",idx:i})}
+if(typeof document!=="undefined"){
+ const tabs=document.getElementById("gtabs");
+ tabs.innerHTML=Object.keys(GAMES).map(g=>'<button data-g="'+g+'" class="'+(g===myGame?"on":"")+'" onclick="pickGame(\''+g+'\')">'+GAMES[g]+'</button>').join("");
+}
+function pickGame(g){myGame=g;document.querySelectorAll("#gtabs button").forEach(b=>b.classList.toggle("on",b.dataset.g===g))}
+if(typeof module!=="undefined")module.exports={chessInit,chessMove,legalMoves,pokerInit,pokerAct,eval7,chinchonInit,chinchonAct,deadwood,trucoInit,trucoAct,envidoVal,trucoPower};
+</script>
+</body></html>
