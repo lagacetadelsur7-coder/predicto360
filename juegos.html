@@ -169,6 +169,16 @@ body.truco-mode .trucofelt.handend{height:calc(100dvh - 348px);min-height:320px}
 .matchrow .mlab{font-size:12px;font-weight:800;letter-spacing:1px;color:#e9d5ff;width:52px;text-align:right;text-transform:uppercase}
 .matchsq{width:34px;height:34px;flex:0 0 auto}
 @media(max-width:640px){.matchcard{min-width:0;padding:4px 8px 6px}.matchsq{width:28px;height:28px}.matchrow .mlab{width:44px;font-size:11px}}
+
+/* truco: movimientos suaves y carta arrastrable para jugar */
+body.truco-mode .hand .pc{animation:deal .75s cubic-bezier(.22,.9,.3,1) both;transition:transform .38s cubic-bezier(.22,.9,.3,1),box-shadow .38s ease}
+body.truco-mode .pc:hover{transform:translateY(-5px) rotate(-.6deg)}
+body.truco-mode .oppPlayed .pc,body.truco-mode .myPlayed .pc{animation:playin .65s cubic-bezier(.22,.9,.3,1) both}
+@keyframes playin{from{transform:translateY(18px) scale(.94);opacity:.35}to{transform:none;opacity:1}}
+body.truco-mode .bubble{animation:winpop .7s cubic-bezier(.22,.9,.3,1) both}
+body.truco-mode .cantobanner{animation:winpop .8s cubic-bezier(.22,.9,.3,1) both}
+body.truco-mode .myHand .pc{touch-action:none;cursor:grab}
+body.truco-mode .myHand .pc.dragging{transition:none;cursor:grabbing;z-index:6;box-shadow:0 22px 34px rgba(0,0,0,.65),0 0 20px rgba(0,229,255,.55)}
 </style></head><body>
 <h1>♟ INTENSA JUEGOS 🃏</h1><p class="sub">Cé vs Lali · en vivo, en tiempo real</p><p class="credit" style="text-align:center;color:#8f7fb8;font-size:11px;margin:-8px 0 8px">Cartas españolas: baraja Heraclio Fournier (Vitoria) · Wikimedia Commons CC BY-SA 4.0</p>
 <div class="wrap">
@@ -693,8 +703,8 @@ function maybeBot(){if(!solo||!S)return;let guard=0;
   try{if(S.game==="ajedrez")chessBot(S);else if(S.game==="poker")pokerBot(S);
   else if(S.game==="chinchon")chinchonBot(S);else trucoBot(S)}catch(e){}
   try{render()}catch(e){}
-  if(JSON.stringify(S)!==before&&botTurn())setTimeout(step,700)}
- if(botTurn())setTimeout(step,700)}
+  if(JSON.stringify(S)!==before&&botTurn())setTimeout(step,1150)}
+ if(botTurn())setTimeout(step,900)}
 if(typeof setInterval!=="undefined")setInterval(()=>{try{if(solo&&S&&S.game==="truco"&&!S.over&&S.phase!=="handEnd"&&((S.pending&&S.pending.to===1)||(!S.pending&&S.turn===1)))maybeBot()}catch(e){}},2500);
 function sendAction(a){if(role==="host")applyAction(0,a);
  else if(channel)channel.send({type:"broadcast",event:"action",payload:a})}
@@ -736,6 +746,7 @@ function render(){if(!S)return;document.getElementById("status").textContent=(S.
  else if(S.game==="chinchon")g.innerHTML=renderChinchon();
  else g.innerHTML=renderTruco();
  document.body.classList.toggle("truco-mode",S.game==="truco");
+ if(S.game==="truco")initTrucoDrag();
  if(S.game==="truco"&&S.phase==="handEnd"&&!S.over&&role==="host"){
   const key=S.scores.join("-")+"|"+S.msg;
   if(trucoRedealKey!==key){trucoRedealKey=key;
@@ -1147,12 +1158,12 @@ function renderTruco(){const m=me(),o=1-m;
   +(S.scores[m]<15&&S.scores[o]<15?" · en malas":" · en buenas")+'</div>'
   +'<div class="felt trucofelt'+(S.phase==="handEnd"?" handend":"")+'"><aside class="trucobtns"><h3>🎴 Cantar</h3>'+btns+'</aside><div class="trucoplay">'
   +'<div><div>'+S.names[o]+'</div><div class="hand">'+S.hands[o].map(c=>cardHTML(c,{back:true,small:true})).join("")+'</div>'
-  +'<div class="hand">'+(S.played[o].length?S.played[o].map(c=>cardHTML(c)).join(""):'')+'</div></div>'
+  +'<div class="hand oppPlayed">'+(S.played[o].length?S.played[o].map(c=>cardHTML(c)).join(""):'')+'</div></div>'
   +(S.tricks.length?'<div>'+S.tricks.map(t=>t===null?"🤝 parda":"🏅 "+S.names[t]).join(" · ")+'</div>':'')
-  +'<div><div class="hand">'+(S.played[m].length?S.played[m].map(c=>cardHTML(c)).join(""):'')+'</div>'
+  +'<div><div class="hand myPlayed">'+(S.played[m].length?S.played[m].map(c=>cardHTML(c)).join(""):'')+'</div>'
   +'<div>'+S.names[m]+' (vos) · tu envido: <b>'+S.envidoVals[m]+'</b>'
-  +(S.florVals[m]!==null?' · 🌸 ¡tenés flor '+S.florVals[m]+'!':"")+'</div><div class="hand">'
-  +sortedHand(S.hands[m]).map(x=>cardHTML(x.c,{onclick:"trucoPlay("+x.i+")"})).join("")+'</div></div>'
+  +(S.florVals[m]!==null?' · 🌸 ¡tenés flor '+S.florVals[m]+'!':"")+'</div><div class="hand myHand">'
+  +sortedHand(S.hands[m]).map(x=>cardHTML(x.c,{onclick:"trucoPlay("+x.i+")",attrs:' data-i="'+x.i+'"'})).join("")+'</div></div>'
   +'</div><aside class="trucoside"><h3>🗣 Cantos</h3>'
   +'<div>'+S.names[o]+'</div>'+bubble(o,false)
   +'<div>'+S.names[m]+'</div>'+bubble(m,true)
@@ -1161,7 +1172,22 @@ function renderTruco(){const m=me(),o=1-m;
  if(S.phase==="handEnd")h+='<div class="winbanner">🎉 '+S.msg+'</div>';
  if(S.phase==="handEnd"&&!S.over)h+='<div class="row nexthand"><button onclick="sendAction({type:\'nextHand\'})">Siguiente mano (reparte solo en 3 s…)</button></div>';
  return h}
-function trucoPlay(i){if(S.pending||S.envidoDeclare||S.turn!==me())return;sendAction({act:"play",idx:i})}
+let trucoDragSuppress=false;
+function initTrucoDrag(){document.querySelectorAll(".myHand .pc").forEach(el=>{
+ el.addEventListener("pointerdown",e=>{if(!S||S.pending||S.envidoDeclare||S.turn!==me())return;
+  const sx=e.clientX,sy=e.clientY;let dx=0,dy=0,moved=false;
+  try{el.setPointerCapture(e.pointerId)}catch(_){}
+  const mv=ev=>{dx=ev.clientX-sx;dy=ev.clientY-sy;
+   if(Math.abs(dx)+Math.abs(dy)>7)moved=true;
+   if(moved){el.classList.add("dragging");
+    el.style.transform="translate("+dx+"px,"+dy+"px) rotate("+(dx/28)+"deg) scale(1.04)"}};
+  const up=()=>{el.removeEventListener("pointermove",mv);el.removeEventListener("pointerup",up);
+   el.removeEventListener("pointercancel",up);el.classList.remove("dragging");el.style.transform="";
+   if(moved){trucoDragSuppress=true;setTimeout(()=>trucoDragSuppress=false,350);
+    if(dy<-55||Math.hypot(dx,dy)>95)trucoPlay(parseInt(el.dataset.i,10))}};
+  el.addEventListener("pointermove",mv);el.addEventListener("pointerup",up);
+  el.addEventListener("pointercancel",up)});})}
+function trucoPlay(i){if(trucoDragSuppress&&typeof event!=="undefined"&&event&&event.type==="click")return;if(S.pending||S.envidoDeclare||S.turn!==me())return;sendAction({act:"play",idx:i})}
 function declareEnvido(){const el=document.getElementById("envidoPts");const v=el?parseInt(el.value||"0",10):0;sendAction({act:"declareEnvido",idx:isNaN(v)?0:v})}
 if(typeof document!=="undefined"){
  const tabs=document.getElementById("gtabs");
