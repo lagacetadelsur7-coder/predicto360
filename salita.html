@@ -83,7 +83,7 @@ document.getElementById("send").onclick=()=>{
   sendMsg({text:t.value.trim()});t.value="";
 };
 document.getElementById("txt").addEventListener("keydown",e=>{if(e.key==="Enter")document.getElementById("send").click();});
-let recording=false,audioCtx=null,micStream=null,processor=null,pcmChunks=[],peak=0,sampleRate=44100;
+let recording=false,mediaRec=null,recChunks=[],micStream=null,audioCtx=null,analyser=null,levelTimer=null,peak=0;
 const recBtn=document.getElementById("rec");
 function encodeWAV(samples,inRate){
   const outRate=16000,ratio=inRate/outRate,outLen=Math.floor(samples.length/ratio);
@@ -92,42 +92,78 @@ function encodeWAV(samples,inRate){
   wstr(0,"RIFF");v.setUint32(4,36+outLen*2,true);wstr(8,"WAVEfmt ");v.setUint32(16,16,true);
   v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,outRate,true);v.setUint32(28,outRate*2,true);
   v.setUint16(32,2,true);v.setUint16(34,16,true);wstr(36,"data");v.setUint32(40,outLen*2,true);
-  for(let i=0;i<outLen;i++){let s=0,c=0;const a=Math.floor(i*ratio),b=Math.min(samples.length,Math.floor((i+1)*ratio));
-    for(let j=a;j<b;j++){s+=samples[j];c++;}s=c?s/c:0;s=Math.max(-1,Math.min(1,s));
-    v.setInt16(44+i*2,s<0?s*32768:s*32767,true);}
+  for(let i=0;i<outLen;i++){let sm=0,c=0;const a=Math.floor(i*ratio),b=Math.min(samples.length,Math.floor((i+1)*ratio));
+    for(let j=a;j<b;j++){sm+=samples[j];c++;}sm=c?sm/c:0;sm=Math.max(-1,Math.min(1,sm));
+    v.setInt16(44+i*2,sm<0?sm*32768:sm*32767,true);}
   return new Blob([buf],{type:"audio/wav"});
 }
-async function stopRecording(){
+async function blobToWav(blob){
+  const ctx=new (window.AudioContext||window.webkitAudioContext)();
+  try{await ctx.resume();const ab=await blob.arrayBuffer();const dec=await ctx.decodeAudioData(ab);
+    return encodeWAV(dec.getChannelData(0),dec.sampleRate);}finally{try{await ctx.close();}catch(e){}}
+}
+function cleanupMic(){
+  if(levelTimer)clearInterval(levelTimer);levelTimer=null;
+  try{analyser&&analyser.disconnect();}catch(e){}
+  try{audioCtx&&audioCtx.close();}catch(e){}
+  micStream&&micStream.getTracks().forEach(t=>t.stop());micStream=null;
+}
+async function finishRecording(){
   recording=false;recBtn.classList.remove("recording");recBtn.textContent="🎤";
   document.getElementById("levelWrap").style.display="none";
-  try{processor&&processor.disconnect();}catch(e){}
-  try{audioCtx&&await audioCtx.close();}catch(e){}
-  micStream&&micStream.getTracks().forEach(t=>t.stop());
-  const total=pcmChunks.reduce((a,c)=>a+c.length,0),samples=new Float32Array(total);
-  let off=0;pcmChunks.forEach(c=>{samples.set(c,off);off+=c.length;});pcmChunks=[];
-  if(total<sampleRate*0.4)return;
-  if(peak<0.01){alert("⚠️ No se escuchó nada: el micrófono no captó tu voz. Revisá que el micrófono correcto esté elegido y sin silenciar, y probá de nuevo mirando la barrita verde.");return;}
-  const blob=encodeWAV(samples,sampleRate);
-  const path="salita/"+Date.now()+"-"+Math.random().toString(36).slice(2,8)+".wav";
-  const up=await sb.storage.from("chat-imagenes").upload(path,blob,{contentType:"audio/wav"});
+  const type=(mediaRec&&mediaRec.mimeType)||"audio/webm";
+  cleanupMic();
+  const blob=new Blob(recChunks,{type});recChunks=[];
+  if(blob.size<800)return;
+  if(peak<0.008){alert("⚠️ La barrita no se movió: la página no está captando tu micrófono.\n\nEn Brave: tocá el candado junto a la dirección, Configuración del sitio, Micrófono, Permitir. Después recargá la página.\n\nSi estás en llamada por Telegram, cortala un momento para probar: a veces Telegram se queda con el micrófono y no lo comparte.");return;}
+  let wav;try{wav=await blobToWav(blob);}catch(e){wav=blob;}
+  const ext=wav.type.includes("wav")?"wav":"webm";
+  const path="salita/"+Date.now()+"-"+Math.random().toString(36).slice(2,8)+"."+ext;
+  const up=await sb.storage.from("chat-imagenes").upload(path,wav,{contentType:wav.type});
   if(!up.error){const {data}=sb.storage.from("chat-imagenes").getPublicUrl(path);sendMsg({audio:data.publicUrl});}
-  else{const r=new FileReader();r.onload=()=>sendMsg({audio:r.result});r.readAsDataURL(blob);}
+  else{const r=new FileReader();r.onload=()=>sendMsg({audio:r.result});r.readAsDataURL(wav);}
 }
 recBtn.onclick=async()=>{
-  if(recording){await stopRecording();return;}
+  if(recording){try{mediaRec&&mediaRec.stop();}catch(e){}return;}
   if(!me){alert("Primero elegí quién sos 👆");return;}
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){alert("Este navegador no permite grabar acá. Probá en Brave o Chrome actualizado.");return;}
   try{
-    micStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
-    audioCtx=new (window.AudioContext||window.webkitAudioContext)();sampleRate=audioCtx.sampleRate;
+    micStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:true}});
+  }catch(e1){
+    try{micStream=await navigator.mediaDevices.getUserMedia({audio:true});}
+    catch(e){
+      alert("⚠️ Brave no le dio el micrófono a la página ("+e.name+").\n\nTocá el candado junto a la dirección, Configuración del sitio, Micrófono, Permitir, y recargá la página.");
+      return;
+    }
+  }
+  try{
+    const track=micStream.getAudioTracks()[0];
+    audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+    await audioCtx.resume();
     const src=audioCtx.createMediaStreamSource(micStream);
-    processor=audioCtx.createScriptProcessor(4096,1,1);pcmChunks=[];peak=0;
-    const fill=document.getElementById("levelFill");
-    processor.onaudioprocess=e=>{const d=e.inputBuffer.getChannelData(0);pcmChunks.push(new Float32Array(d));
-      let m=0;for(let i=0;i<d.length;i++){const a=Math.abs(d[i]);if(a>m)m=a;}
-      if(m>peak)peak=m;fill.style.width=Math.min(100,Math.round(m*160))+"%";};
-    src.connect(processor);processor.connect(audioCtx.destination);
+    analyser=audioCtx.createAnalyser();analyser.fftSize=2048;
+    src.connect(analyser);
+    const data=new Uint8Array(analyser.fftSize);peak=0;
+    const fill=document.getElementById("levelFill"),lt=document.getElementById("levelTxt");
+    lt.textContent="🎤 Grabando… hablá y mirá que la barrita verde se mueva"+(track&&track.label?(" · Mic: "+track.label):"");
+    levelTimer=setInterval(()=>{
+      analyser.getByteTimeDomainData(data);
+      let m=0;for(let i=0;i<data.length;i++){const a=Math.abs(data[i]-128)/128;if(a>m)m=a;}
+      if(m>peak)peak=m;
+      fill.style.width=Math.min(100,Math.round(m*220))+"%";
+    },60);
+    const mimes=["audio/webm;codecs=opus","audio/webm","audio/mp4","audio/ogg;codecs=opus",""];
+    const mime=mimes.find(m=>!m||(window.MediaRecorder&&MediaRecorder.isTypeSupported(m)));
+    mediaRec=new MediaRecorder(micStream,mime?{mimeType:mime}:undefined);
+    recChunks=[];
+    mediaRec.ondataavailable=e=>{if(e.data&&e.data.size)recChunks.push(e.data);};
+    mediaRec.onstop=finishRecording;
+    mediaRec.start(250);
     recording=true;recBtn.classList.add("recording");recBtn.textContent="⏹";
     document.getElementById("levelWrap").style.display="block";
-  }catch(e){alert("No pude usar el micrófono. Revisá el permiso del navegador.");}
+  }catch(e){
+    cleanupMic();
+    alert("No pude grabar ("+e.name+": "+e.message+"). Recargá la página y probá de nuevo.");
+  }
 };
 </script></body></html>
