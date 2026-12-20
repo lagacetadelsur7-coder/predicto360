@@ -28,7 +28,7 @@ input{background:#1c0b33;color:#fff;border:1px solid #00e5ff;border-radius:10px;
 .coord.rank{top:2px;left:4px}.coord.file{bottom:2px;right:5px}
 .sq.l .coord{color:#111}.sq.d .coord{color:#fff}
 .piece{line-height:1;position:relative;z-index:2;transform:translateY(-2px)}
-.pw{color:#fff8ec;-webkit-text-stroke:1.6px #7a5a28;text-shadow:0 1px 0 #e8d9b8,0 3px 2px rgba(90,60,20,.65),0 6px 7px rgba(0,0,0,.55),0 0 14px rgba(255,240,200,.35)}
+.pw{color:#e6c88a;-webkit-text-stroke:1.8px #5e3f14;text-shadow:0 1px 0 #e8d9b8,0 3px 2px rgba(90,60,20,.65),0 6px 7px rgba(0,0,0,.55),0 0 14px rgba(255,240,200,.35)}
 .pb{color:#17120e;-webkit-text-stroke:1.6px #000;text-shadow:0 1px 0 rgba(255,215,140,.35),0 3px 2px rgba(0,0,0,.8),0 7px 8px rgba(0,0,0,.65)}
 #board3d{width:min(96vw,720px);margin:6px auto;border-radius:20px;overflow:hidden;background:radial-gradient(700px 420px at 50% 18%,#4a2a12,#1c0b33 72%);box-shadow:0 34px 70px rgba(0,0,0,.85),inset 0 0 0 2px rgba(233,199,102,.55)}
 #board3d canvas{width:100%;height:auto}
@@ -709,7 +709,7 @@ function initChess3D(){
  sun.shadow.camera.top=8;sun.shadow.camera.bottom=-8;sun.shadow.camera.far=32;sun.shadow.bias=-0.0004;scene.add(sun);
  const fill=new THREE.DirectionalLight(0xbfe6ff,0.55);fill.position.set(-7,6,-6);scene.add(fill);
  const warm=new THREE.PointLight(0xffb36b,0.55,40);warm.position.set(0,6,7);scene.add(warm);
- C3.mat.white=new THREE.MeshPhysicalMaterial({color:0xf7e8c8,roughness:0.22,metalness:0.02,clearcoat:0.75,clearcoatRoughness:0.25});
+ C3.mat.white=new THREE.MeshPhysicalMaterial({color:0xdfba7d,roughness:0.22,metalness:0.02,clearcoat:0.75,clearcoatRoughness:0.25});
  C3.mat.black=new THREE.MeshPhysicalMaterial({color:0x1d120b,roughness:0.20,metalness:0.05,clearcoat:0.85,clearcoatRoughness:0.20});
  C3.mat.gold=new THREE.MeshStandardMaterial({color:0xd8af37,roughness:0.20,metalness:0.9});
  C3.mat.felt=new THREE.MeshStandardMaterial({color:0x6d1028,roughness:0.95});
