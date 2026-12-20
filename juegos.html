@@ -959,20 +959,25 @@ function scoreCards(target){return '<div class="scorepanel">'+[0,1].map(p=>
 function renderChinchon(){const m=me(),o=1-m,myTurn=S.turn===m&&!S.over&&S.phase!=="roundEnd";
  const deckCount=S.deckCount!==undefined?S.deckCount:(S.deck?S.deck.length:0);
  const dwAfter=sel!==null?deadwood(S.hands[m].filter((_,i)=>i!==sel)):null;
+ let btns="";
+ if(myTurn&&S.phase==="draw")btns+='<button onclick="sendAction({act:\'drawDeck\'})">Robar del mazo</button>'
+  +'<button onclick="sendAction({act:\'drawDiscard\'})">Levantar descarte</button>';
+ if(myTurn&&S.phase==="discard")btns+='<button onclick="chinchonBtn(\'discard\')">Descartar elegida</button>'
+  +'<button class="canto" onclick="chinchonBtn(\'close\')">¡Cerrar! (cortar)</button>';
+ if(!btns)btns='<div style="opacity:.8;text-align:center">Esperando…</div>';
  let h=scoreCards(100)
   +'<div class="turnbanner'+(myTurn?" mine":"")+'">'+(S.phase==="roundEnd"?"Ronda terminada":myTurn?(S.phase==="draw"?"▶ Tu turno: robá del mazo o levantá el descarte":"▶ Tu turno: elegí una carta y descartá o cerrá"):"⏳ Turno de "+S.names[o]+"…")+'</div>'
-  +bubble(o,false)
-  +'<div style="text-align:center">'+S.names[o]+'</div><div class="hand">'
-  +S.hands[o].map(c=>cardHTML(c,{back:!S.reveal,small:true})).join("")+'</div>'
-  +'<div class="felt"><div class="row"><div>Mazo ('+deckCount+')<div class="hand">'+cardHTML(null,{back:true})+'</div>'
-  +(myTurn&&S.phase==="draw"?'<button onclick="sendAction({act:\'drawDeck\'})">Robar del mazo</button>':"")+'</div>'
-  +'<div>Descarte<div class="hand">'+cardHTML(S.discard[S.discard.length-1])+'</div>'
-  +(myTurn&&S.phase==="draw"?'<button onclick="sendAction({act:\'drawDiscard\'})">Levantar descarte</button>':"")+'</div></div></div>'
-  +'<div style="text-align:center">'+S.names[m]+' (vos) · puntos sueltos: <b>'+deadwood(S.hands[m])+'</b>'
+  +'<div class="felt trucofelt"><aside class="trucobtns"><h3>🎴 Jugar</h3>'+btns+'</aside><div class="trucoplay">'
+  +'<div><div>'+S.names[o]+'</div><div class="hand">'
+  +S.hands[o].map(c=>cardHTML(c,{back:!S.reveal,small:true})).join("")+'</div></div>'
+  +'<div class="row"><div>Mazo ('+deckCount+')<div class="hand">'+cardHTML(null,{back:true})+'</div></div>'
+  +'<div>Descarte<div class="hand">'+cardHTML(S.discard[S.discard.length-1])+'</div></div></div>'
+  +'<div><div>'+S.names[m]+' (vos) · puntos sueltos: <b>'+deadwood(S.hands[m])+'</b>'
   +(dwAfter!==null?' · si descartás la elegida quedás con <b>'+dwAfter+'</b>'+(dwAfter<=5?" ✅ podés cerrar":""):"")+'</div><div class="hand">'
-  +sortedHand(S.hands[m]).map(x=>cardHTML(x.c,{sel:sel===x.i,onclick:"selCard("+x.i+")"})).join("")+'</div>';
- if(myTurn&&S.phase==="discard")h+='<div class="row"><button onclick="chinchonBtn(\'discard\')">Descartar elegida</button>'
-  +'<button class="canto" onclick="chinchonBtn(\'close\')">¡Cerrar! (cortar)</button></div>';
+  +sortedHand(S.hands[m]).map(x=>cardHTML(x.c,{sel:sel===x.i,onclick:"selCard("+x.i+")"})).join("")+'</div></div>'
+  +'</div><aside class="trucoside"><h3>🗣 Mesa</h3>'
+  +'<div class="cantolog">'+(S.msg||"")+'<br><br>'+S.names[m]+': <b>'+S.scores[m]+'</b> pts<br>'+S.names[o]+': <b>'+S.scores[o]+'</b> pts<br><br>Se cierra con 5 o menos sueltos. Chinchón gana la partida.</div>'
+  +'</aside></div>';
  if(S.phase==="roundEnd")h+='<div class="winbanner">🎉 '+S.msg+'</div>';
  if(S.phase==="roundEnd"&&!S.over)h+='<div class="row"><button onclick="sendAction({type:\'nextRound\'})">Siguiente ronda</button></div>';
  return h}
@@ -987,6 +992,49 @@ function renderTruco(){const m=me(),o=1-m;
  const lastCantoOf=pl=>{const log=S.cantoLog||[];for(let i=log.length-1;i>=0;i--)if(log[i].by===pl)return log[i];return null};
  const bubble=(pl,mine)=>{const c=lastCantoOf(pl);
   return '<div class="bubblerow">'+(c?'<div class="bubble'+(mine?" mine":"")+'">💬 '+c.text+'</div>':"")+'</div>'};
+ const envidoBtns=(stage)=>{let b="";
+  if(stage!=="falta"){
+   if(stage==="none"||stage==="envido")b+='<button class="canto" onclick="sendAction({act:\'envido\'})">¡Envido!</button>';
+   if(stage!=="real")b+='<button class="canto" onclick="sendAction({act:\'real\'})">¡Real envido!</button>';
+   b+='<button class="canto" onclick="sendAction({act:\'falta\'})">¡Falta envido!</button>'}
+  return b};
+ let btns="";
+ if(S.pending&&S.pending.to===m){
+  btns+='<button class="quiero" onclick="sendAction({act:\'accept\'})">¡Quiero!</button>'
+   +'<button class="noquiero" onclick="sendAction({act:\'reject\'})">No quiero</button>';
+  if(S.pending.kind==="envido")btns+=envidoBtns(S.pending.stage);
+  if(S.pending.kind==="truco"){
+   if(!S.envidoDone&&S.played[m].length===0)btns+=envidoBtns("none");
+   if(S.pending.level<3)btns+='<button class="canto" onclick="sendAction({act:\'truco\'})">'
+     +(S.pending.level===1?"¡Retruco!":"¡Vale cuatro!")+'</button>'}}
+ else if(!S.pending&&S.phase==="play"&&!S.over){
+  if(S.florVals[m]!==null&&!S.florDone&&S.played[m].length===0)
+   btns+='<button class="canto" onclick="sendAction({act:\'flor\'})">🌸 ¡Flor!</button>';
+  if(myTurn&&!S.envidoDone&&S.played[m].length===0)btns+=envidoBtns("none");
+  if((S.trucoLevel===0&&myTurn)||(S.trucoLevel>0&&S.trucoLevel<3&&S.trucoOwner===m))
+   btns+='<button class="canto" onclick="sendAction({act:\'truco\'})">'
+    +(S.trucoLevel===0?"¡Truco!":S.trucoLevel===1?"¡Retruco!":"¡Vale cuatro!")+'</button>';
+  if(myTurn)btns+='<button class="ghost" onclick="sendAction({act:\'mazo\'})">Irse al mazo</button>'}
+ if(!btns)btns='<div style="opacity:.8;text-align:center">Esperando…</div>';
+ if(S.canto)h+='<div class="cantobanner">'+S.canto.text+'<small>'+S.names[S.canto.by]+'</small></div>';
+ h+='<div class="turnbanner'+((myTurn||(S.pending&&S.pending.to===m))?" mine":"")+'">'
+  +(S.pending?(S.pending.to===m?"▶ ¡Te cantaron "+pendLabel+"! ¿Querés?":"⏳ Esperando respuesta de "+S.names[o]+"…")
+   :S.phase==="handEnd"?"Mano terminada":myTurn?"▶ Tu turno: jugá una carta o cantá":"⏳ Turno de "+S.names[o]+"…")
+  +' · Mano: '+S.names[S.mano]+' · La mano vale '+S.trucoPts
+  +(S.scores[m]<15&&S.scores[o]<15?" · en malas":" · en buenas")+'</div>'
+  +'<div class="felt trucofelt"><aside class="trucobtns"><h3>🎴 Cantar</h3>'+btns+'</aside><div class="trucoplay">'
+  +'<div><div>'+S.names[o]+'</div><div class="hand">'+S.hands[o].map(c=>cardHTML(c,{back:true,small:true})).join("")+'</div>'
+  +'<div class="hand">'+(S.played[o].length?S.played[o].map(c=>cardHTML(c)).join(""):'<span style="align-self:center;opacity:.75">— sus cartas jugadas —</span>')+'</div></div>'
+  +'<div>Bazas: '+(S.tricks.length?S.tricks.map(t=>t===null?"🤝 parda":"🏅 "+S.names[t]).join(" · "):"—")+'</div>'
+  +'<div><div class="hand">'+(S.played[m].length?S.played[m].map(c=>cardHTML(c)).join(""):'<span style="align-self:center;opacity:.75">— tus cartas jugadas —</span>')+'</div>'
+  +'<div>'+S.names[m]+' (vos) · tu envido: <b>'+S.envidoVals[m]+'</b>'
+  +(S.florVals[m]!==null?' · 🌸 ¡tenés flor '+S.florVals[m]+'!':"")+'</div><div class="hand">'
+  +sortedHand(S.hands[m]).map(x=>cardHTML(x.c,{onclick:"trucoPlay("+x.i+")"})).join("")+'</div></div>'
+  +'</div><aside class="trucoside"><h3>🗣 Cantos</h3>'
+  +'<div>'+S.names[o]+'</div>'+bubble(o,false)
+  +'<div>'+S.names[m]+'</div>'+bubble(m,true)
+  +(S.cantoLog&&S.cantoLog.length?'<div class="cantolog">'+S.cantoLog.slice(-8).map(c=>c.name+': <b>'+c.text+'</b>').join('<br>')+'</div>':'<div class="cantolog">Todavía no se cantó nada</div>')
+  +'</aside></div>';
  if(S.phase==="handEnd")h+='<div class="winbanner">🎉 '+S.msg+'</div>';
  if(S.phase==="handEnd"&&!S.over)h+='<div class="row"><button onclick="sendAction({type:\'nextHand\'})">Siguiente mano</button></div>';
  return h}
