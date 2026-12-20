@@ -623,11 +623,15 @@ function maybeBot(){if(!solo||!S)return;let guard=0;
 function sendAction(a){if(role==="host")applyAction(0,a);
  else if(channel)channel.send({type:"broadcast",event:"action",payload:a})}
 function connect(code){channel=sb().channel("juegos-"+code,{config:{broadcast:{self:false}}});
- channel.on("broadcast",{event:"hello"},msg=>{if(role!=="host")return;
-  S.names[1]=msg.payload.name;S.msg=S.msg+" · ¡"+msg.payload.name+" entró a la sala!";log(msg.payload.name+" entró");broadcastState();render()});
+ channel.on("broadcast",{event:"hello"},msg=>{if(role!=="host"||!S)return;
+  if(S.names[1]!==msg.payload.name){S.names[1]=msg.payload.name;log(msg.payload.name+" entró")}
+  broadcastState();setTimeout(broadcastState,400);setTimeout(broadcastState,1200);render()});
  channel.on("broadcast",{event:"action"},msg=>{if(role==="host")applyAction(1,msg.payload)});
  channel.on("broadcast",{event:"state"},msg=>{if(role==="guest"&&msg.payload.to===1){S=msg.payload.state;render()}});
- return channel.subscribe()}
+ return new Promise((resolve,reject)=>{let done=false;
+  const to=setTimeout(()=>{if(!done){done=true;reject(new Error("timeout"))}},12000);
+  channel.subscribe(st=>{if(st==="SUBSCRIBED"&&!done){done=true;clearTimeout(to);resolve(channel)}
+   else if((st==="CHANNEL_ERROR"||st==="TIMED_OUT")&&!done){done=true;clearTimeout(to);reject(new Error(st))}})})}
 function showGame(){document.getElementById("lobby").style.display="none";document.getElementById("gameCard").style.display="block"}
 function createRoom(isSolo){myName=document.getElementById("name").value||"Cé";solo=isSolo;role="host";
  room=Array.from({length:4},()=>"ABCDEFGHJKMNPQRSTUVWXYZ23456789"[Math.floor(Math.random()*31)]).join("");
@@ -635,12 +639,16 @@ function createRoom(isSolo){myName=document.getElementById("name").value||"Cé";
  document.getElementById("roomCode").textContent=solo?"":("Código de sala: "+room);
  if(!solo){connect(room);log("Sala creada. Pasale el código "+room+" a tu rival")}
  render()}
-function joinRoom(){myName=document.getElementById("name").value||"Lali";role="guest";solo=false;
+async function joinRoom(){myName=document.getElementById("name").value||myName;role="guest";solo=false;S=null;
  room=document.getElementById("joinCode").value.trim().toUpperCase();if(room.length!==4){alert("Escribí el código de 4 letras");return}
- showGame();document.getElementById("status").textContent="Conectando a la sala "+room+"…";
- const ch=connect(room);
- ch.then(()=>{setTimeout(()=>channel.send({type:"broadcast",event:"hello",payload:{name:myName}}),600);
-  setTimeout(()=>{if(!S)channel.send({type:"broadcast",event:"hello",payload:{name:myName}})},2500)})}
+ showGame();const st=document.getElementById("status");st.textContent="Conectando a la sala "+room+"…";
+ try{await connect(room)}catch(e){st.innerHTML="⚠️ No pude conectar. Revisá internet y tocá Salir para reintentar.";return}
+ st.textContent="Conectado ✓ Esperando que "+otherName()+" abra la mesa…";
+ let tries=0;const hello=()=>{if(S||role!=="guest")return;
+  channel.send({type:"broadcast",event:"hello",payload:{name:myName}});
+  if(++tries<12)setTimeout(hello,1500);
+  else st.innerHTML="⚠️ "+otherName()+" no responde. Que toque Invitar de nuevo, o tocá Salir y reintentá."};
+ hello()}
 /* RENDER */
 function me(){return role==="host"?0:1}
 function render(){if(!S)return;document.getElementById("status").textContent=(S.over||S.msg||"");
