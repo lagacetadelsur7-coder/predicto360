@@ -43,7 +43,7 @@ input{background:#1c0b33;color:#fff;border:1px solid #00e5ff;border-radius:10px;
 .pc .pip.flip{transform:translate(-50%,-50%) rotate(180deg)}
 .pc .ace{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:66px;text-shadow:0 3px 5px rgba(0,0,0,.25)}
 .pc .face{position:absolute;inset:14px 15px;border:2px solid currentColor;border-radius:7px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(160deg,rgba(201,162,39,.28),rgba(255,255,255,.15) 45%,rgba(201,162,39,.3));box-shadow:inset 0 0 0 3px rgba(255,255,255,.55)}
-.pc .face .crown{font-size:27px;line-height:1;color:#b8860b}
+.pc .face.court{inset:13px 12px;padding:0;overflow:hidden;background:#fdf6dd}.pc.small .face.court{inset:10px 9px}.pc .face .crown{font-size:27px;line-height:1;color:#b8860b}
 .pc .face .fl{font-size:40px;line-height:1.05}
 .pc .face .fs{font-size:24px;line-height:1}
 .pc .figlabel{position:absolute;bottom:17px;left:0;right:0;text-align:center;font-size:11px;letter-spacing:2px;color:#6b4e12;z-index:3}
@@ -181,11 +181,39 @@ function chessBot(st){const ms=legalMoves(st,"b");if(!ms.length)return;const val
 /* CARDS */
 function frenchDeck(){const d=[];for(const s of["♠","♥","♦","♣"])for(let r=2;r<=14;r++)d.push({r:r,s:s});return shuffle(d)}
 function spanishDeck(){const d=[];for(const s of["oros","copas","espadas","bastos"])for(const r of[1,2,3,4,5,6,7,10,11,12])d.push({r:r,s:s});return shuffle(d)}
-function suitSVG(suit,px){px=px||26;const w='width="'+px+'" height="'+px+'" viewBox="0 0 48 48" style="display:block"';
- if(suit==="oros")return '<svg '+w+'><circle cx="24" cy="24" r="19" fill="#f2b705" stroke="#9a6b00" stroke-width="3"/><circle cx="24" cy="24" r="12.5" fill="#ffd94d" stroke="#b8860b" stroke-width="2"/><circle cx="24" cy="24" r="5" fill="#c98a00"/><path d="M24 7v6M24 35v6M7 24h6M35 24h6M12 12l4 4M32 32l4 4M36 12l-4 4M16 32l-4 4" stroke="#9a6b00" stroke-width="2.4" stroke-linecap="round"/></svg>';
- if(suit==="copas")return '<svg '+w+'><path d="M12 6h24c0 12-4 20-12 20S12 18 12 6z" fill="#d4a017" stroke="#8a5a00" stroke-width="2.4"/><path d="M12 10H7c0 7 3 11 8 12M36 10h5c0 7-3 11-8 12" fill="none" stroke="#b8860b" stroke-width="3"/><rect x="21.5" y="26" width="5" height="9" fill="#b8860b"/><path d="M13 42h22l-3-6H16z" fill="#8a5a00"/><ellipse cx="24" cy="8" rx="11" ry="3" fill="#7a1020"/></svg>';
- if(suit==="espadas")return '<svg '+w+'><path d="M24 3l4 7v24h-8V10z" fill="#dfe9f5" stroke="#33506e" stroke-width="2.2"/><path d="M24 8v25" stroke="#7d99b5" stroke-width="2"/><rect x="11" y="34" width="26" height="5" rx="2.5" fill="#c9a227" stroke="#8a5a00"/><rect x="21.5" y="39" width="5" height="6" fill="#5b3a1a"/><circle cx="24" cy="46" r="2.6" fill="#c9a227"/></svg>';
- return '<svg '+w+'><path d="M19 44c-3-12 1-26 9-38 2-3 7-2 7 2 0 13-5 27-10 36z" fill="#7a4a21" stroke="#4c2c10" stroke-width="2.2"/><path d="M23 40c1-10 4-20 8-29" stroke="#a9743f" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M17 34c4 2 8 2 12 0M20 25c4 2 8 1 11-1" stroke="#3f7a2e" stroke-width="3.4" fill="none" stroke-linecap="round"/></svg>'}
+function suitInner(suit){ /* dibujo tradicional baraja española, viewBox 48 */
+ if(suit==="oros")return '<circle cx="24" cy="24" r="20" fill="#f6c90e" stroke="#8a5a00" stroke-width="2.6"/><circle cx="24" cy="24" r="15.5" fill="#ffdf5e" stroke="#b8860b" stroke-width="1.8"/><circle cx="24" cy="24" r="10" fill="#f2b705" stroke="#8a5a00" stroke-width="1.4"/><circle cx="20.5" cy="22" r="1.7" fill="#7a4a00"/><circle cx="27.5" cy="22" r="1.7" fill="#7a4a00"/><path d="M19 29q5 4 10 0M24 15v4" stroke="#7a4a00" stroke-width="1.8" fill="none" stroke-linecap="round"/><path d="M24 5v4M24 39v4M5 24h4M39 24h4M10.5 10.5l3 3M34.5 34.5l3 3M37.5 10.5l-3 3M13.5 34.5l-3 3" stroke="#8a5a00" stroke-width="2.2" stroke-linecap="round"/>';
+ if(suit==="copas")return '<path d="M13 5h22l-1.6 10.5C32.4 22 28.6 25.5 24 25.5S15.6 22 14.6 15.5z" fill="#f0b429" stroke="#7a4a00" stroke-width="2.2"/><ellipse cx="24" cy="6.5" rx="10.5" ry="2.6" fill="#8a1020" stroke="#7a4a00" stroke-width="1.6"/><path d="M13.5 9C8 8 6.5 14 10 17.5c2 2 4.5 2.4 6 1.8M34.5 9C40 8 41.5 14 38 17.5c-2 2-4.5 2.4-6 1.8" fill="none" stroke="#b8860b" stroke-width="2.6"/><path d="M17 12c.6 5 2.4 8.6 5 10.4M31 12c-.6 5-2.4 8.6-5 10.4" stroke="#fff3c4" stroke-width="2" fill="none" opacity=".8"/><circle cx="24" cy="15" r="3.4" fill="#c0392b" stroke="#7a1020"/><rect x="21.8" y="25.5" width="4.4" height="7" fill="#b8860b" stroke="#7a4a00"/><ellipse cx="24" cy="34" rx="6.5" ry="2.6" fill="#f0b429" stroke="#7a4a00"/><path d="M13 43h22l-3.4-6.4H16.4z" fill="#d99a06" stroke="#7a4a00" stroke-width="2"/>';
+ if(suit==="espadas")return '<path d="M24 2l3.6 6.5V33h-7.2V8.5z" fill="#e8f1fb" stroke="#274b73" stroke-width="2.1"/><path d="M24 7v25" stroke="#8fb0d0" stroke-width="1.8"/><path d="M10 35.5q14-5 28 0l-1.8 4.2q-12.2-4-24.4 0z" fill="#c9a227" stroke="#7a5a00" stroke-width="1.8"/><rect x="21.6" y="39" width="4.8" height="5.4" rx="1.4" fill="#274b73"/><circle cx="24" cy="46" r="2.7" fill="#c9a227" stroke="#7a5a00"/>';
+ return '<path d="M20 45c-2.6-11 .4-25 7.6-37.6C29.4 4.4 34 4.6 34.6 8c1.2 12.6-3.4 26.4-8.6 37z" fill="#8a5a2b" stroke="#4c2c10" stroke-width="2.1"/><path d="M23.4 41c.8-10 3.6-20.4 7.4-29.4" stroke="#c08a4a" stroke-width="2.8" fill="none" stroke-linecap="round"/><circle cx="27" cy="17" r="2.4" fill="#5e3a16"/><circle cx="24.6" cy="27" r="2.2" fill="#5e3a16"/><circle cx="23" cy="37" r="2" fill="#5e3a16"/><path d="M16.5 32q5 3.4 11 1.4M19 21.5q5 2.6 10.4.8" stroke="#2e7d32" stroke-width="3.6" fill="none" stroke-linecap="round"/>'}
+function suitSVG(suit,px){px=px||26;return '<svg width="'+px+'" height="'+px+'" viewBox="0 0 48 48" style="display:block">'+suitInner(suit)+'</svg>'}
+function courtSVG(rank,suit,small){
+ const col={oros:["#b8860b","#c0392b","#f6c90e"],copas:["#8a1020","#b8860b","#e74c3c"],espadas:["#274b73","#c9a227","#5b84ae"],bastos:["#2e7d32","#8a5a2b","#66bb6a"]}[suit];
+ const emblem='<g transform="translate(63,58) scale(.62)">'+suitInner(suit)+'</g>';
+ const sky='<rect x="2" y="2" width="96" height="136" rx="7" fill="#fdf6dd"/><path d="M2 104q24-14 48-4t48 2v36H2z" fill="#b7d7a8"/><path d="M2 116q26-10 48-2t48 0v24H2z" fill="#8fbf7f"/><circle cx="84" cy="18" r="8" fill="#ffd94d" stroke="#b8860b"/>';
+ let fig="";
+ if(rank===11){ /* CABALLO a caballo */
+  fig='<path d="M14 96q-8 14-4 30l6 1q-1-15 5-26z" fill="#4c2c10"/>' /* cola */
+  +'<path d="M24 92l-3 34h7l4-28M44 96l1 30h7l-2-30M66 94l6 30h7l-8-32M78 88l10 26 6-3-9-27z" fill="#7a4a21" stroke="#4c2c10" stroke-width="1.6"/>' /* patas */
+  +'<ellipse cx="52" cy="84" rx="32" ry="17" fill="#9a6530" stroke="#4c2c10" stroke-width="2"/>' /* cuerpo */
+  +'<path d="M74 74q10-22 24-28l6 8q-12 6-16 22z" fill="#9a6530" stroke="#4c2c10" stroke-width="2"/>' /* cuello */
+  +'<path d="M92 42l12 6-3 9-13-3q-4-8 4-12z" fill="#9a6530" stroke="#4c2c10" stroke-width="2"/><circle cx="97" cy="50" r="1.8" fill="#1a1a1a"/><path d="M88 40l3-9 5 7M74 72q8-20 18-27l3 6q-10 8-15 24z" fill="#3a2410"/>' /* cabeza/crin */
+  +'<rect x="38" y="66" width="28" height="12" rx="4" fill="'+col[0]+'" stroke="#333"/>' /* montura */
+  +'<path d="M50 66l-4-24h13l3 24z" fill="'+col[0]+'"/><path d="M50 66l-4-24h6.5L54 66z" fill="'+col[2]+'"/>' /* torso jinete */
+  +'<circle cx="52" cy="32" r="9" fill="#f2c79b" stroke="#8a5a3a"/><path d="M42 28q10-12 20 0l-2-9H44z" fill="'+col[1]+'" stroke="#5e3a00"/>' /* cabeza/sombrero */
+  +'<path d="M60 48q12 2 18 10" stroke="#f2c79b" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M46 50q-8 8-6 18" stroke="#f2c79b" stroke-width="6" fill="none" stroke-linecap="round"/>'
+  +'<path d="M52 66l10 16-4 18h-7l1-16-8-12z" fill="#33415c"/>';
+ }else{
+  const rey=rank===12;
+  fig='<path d="M32 128l6-52h24l6 52z" fill="'+col[0]+'"/><path d="M50 76l-6 52h12z" fill="'+col[2]+'" opacity=".75"/>' /* manto/túnica */
+  +'<path d="M38 76h24l-3-26H41z" fill="'+col[0]+'"/><path d="M50 50v26" stroke="#ffd94d" stroke-width="3"/><rect x="39" y="72" width="22" height="6" fill="#5e3a00"/><rect x="46" y="72" width="8" height="6" fill="#ffd94d"/>'
+  +'<path d="M41 54q-12 10-13 26" stroke="#f2c79b" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M59 54q12 4 17 14" stroke="#f2c79b" stroke-width="7" fill="none" stroke-linecap="round"/>'
+  +'<circle cx="50" cy="36" r="12" fill="#f2c79b" stroke="#8a5a3a"/><circle cx="45.5" cy="35" r="1.5" fill="#222"/><circle cx="54.5" cy="35" r="1.5" fill="#222"/><path d="M45 42q5 3.4 10 0" stroke="#8a4a2a" stroke-width="1.8" fill="none"/>'
+  +(rey?'<path d="M37 27l3-13 7 8 3-12 4 12 7-8 3 13z" fill="#ffd94d" stroke="#8a5a00" stroke-width="1.8"/><path d="M40 46q10 10 20 0l-3 12q-7 5-14 0z" fill="#e8e2d4"/>' /* corona+barba */
+       :'<path d="M36 29q14-15 28 0l-4 4q-10-7-20 0z" fill="'+col[1]+'" stroke="#5e3a00"/><circle cx="64" cy="22" r="4" fill="'+col[2]+'"/>') /* gorra sota */
+  +'<path d="M34 128h32" stroke="#5e3a00" stroke-width="4" stroke-linecap="round"/>';
+ }
+ return '<svg viewBox="0 0 100 140" style="width:100%;height:100%;display:block">'+sky+fig+emblem+'<rect x="2" y="2" width="96" height="136" rx="7" fill="none" stroke="'+col[0]+'" stroke-width="3"/></svg>'}
 const PIPPOS={2:[[50,20],[50,80]],3:[[50,18],[50,50],[50,82]],4:[[32,20],[68,20],[32,80],[68,80]],5:[[32,20],[68,20],[50,50],[32,80],[68,80]],6:[[32,18],[68,18],[32,50],[68,50],[32,82],[68,82]],7:[[32,16],[68,16],[50,33],[32,50],[68,50],[32,84],[68,84]],8:[[32,16],[68,16],[32,38],[68,38],[32,62],[68,62],[32,84],[68,84]],9:[[32,15],[68,15],[32,38],[68,38],[50,50],[32,62],[68,62],[32,85],[68,85]],10:[[32,14],[68,14],[50,27],[32,40],[68,40],[32,60],[68,60],[50,73],[32,86],[68,86]]};
 function cardHTML(c,opts){opts=opts||{};const cls='pc'+(opts.small?" small":"")+(opts.sel?" sel":"");
  if(!c||opts.back)return '<div class="'+cls+' back"></div>';
@@ -198,7 +226,7 @@ function cardHTML(c,opts){opts=opts||{};const cls='pc'+(opts.small?" small":"")+
   return '<div class="'+cls+(red?" red":"")+'"'+oc+'><span class="idx">'+lab+'<small>'+c.s+'</small></span>'+center+'<span class="idx br">'+lab+'<small>'+c.s+'</small></span></div>'}
  const fig={10:"SOTA",11:"CABALLO",12:"REY"}[c.r],mini=suitSVG(c.s,opts.small?15:18);
  let center="";
- if(fig)center='<div class="face"><span class="crown">'+(c.r===12?"♚":c.r===11?"♞":"♟")+'</span>'+suitSVG(c.s,opts.small?34:44)+'</div><div class="figlabel">'+fig+'</div>';
+ if(fig)center='<div class="face court">'+courtSVG(c.r,c.s,opts.small)+'</div><div class="figlabel">'+fig+'</div>';
  else if(c.r===1)center='<div class="ace">'+suitSVG(c.s,opts.small?52:68)+'</div>';
  else center=PIPPOS[c.r].map(function(p){return '<span class="pip" style="left:'+p[0]+'%;top:'+p[1]+'%">'+suitSVG(c.s,opts.small?19:24)+'</span>'}).join("");
  return '<div class="'+cls+'"'+oc+'><span class="idx">'+c.r+'<small>'+mini+'</small></span>'+center+'<span class="idx br">'+c.r+'<small>'+mini+'</small></span><div class="suitname">'+c.s+'</div></div>'}
