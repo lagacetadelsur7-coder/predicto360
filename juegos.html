@@ -471,7 +471,7 @@ function trucoHand(st){st.deck=spanishDeck();st.hands=[st.deck.splice(0,3),st.de
  st.florVals=[florVal(st.hands[0]),florVal(st.hands[1])];
  st.played=[[],[]];st.tricks=[];st.turn=st.mano;
  st.trucoLevel=0;st.trucoPts=1;st.trucoOwner=null;st.trucoCalled=false;
- st.envidoDone=false;st.florDone=false;st.pending=null;st.pendingStack=[];st.phase="play";st.canto=null;if(!st.cantoLog)st.cantoLog=[];
+ st.envidoDone=false;st.envidoDeclare=null;st.florDone=false;st.pending=null;st.pendingStack=[];st.phase="play";st.canto=null;if(!st.cantoLog)st.cantoLog=[];
  st.msg="Mano de "+st.names[st.mano]+" · juega "+st.names[st.turn]}
 function trucoWinner(st){const w=st.tricks;
  if(w.length>=2&&w[0]!==null&&(w[1]===w[0]||w[1]===null))return w[0];
@@ -494,6 +494,22 @@ function canto(st,p,text){st.canto={text:text,by:p,ts:Date.now()};
 function envidoStakeFor(st,kind,chain){if(kind==="falta")return faltaStake(st);
  if(kind==="real")return chain+3;return chain+2}
 function trucoAct(st,p,act,idx){if(st.over||st.phase==="handEnd")return false;
+ if(st.envidoDeclare){
+  if(act!=="declareEnvido")return false;
+  const pts=Math.max(0,Math.min(33,Math.round(+idx||0)));
+  if(st.envidoDeclare.declared[p]!==null)return false;
+  st.envidoDeclare.declared[p]=pts;canto(st,p,"¡Tengo "+pts+"!");
+  const d=st.envidoDeclare.declared;
+  if(d[0]!==null&&d[1]!==null){
+   const stake=st.envidoDeclare.stake,w=d[0]===d[1]?st.mano:(d[0]>d[1]?0:1);
+   st.envidoDeclare=null;st.scores[w]+=stake;
+   st.msg="Envido: "+st.names[0]+" declaró "+d[0]+" · "+st.names[1]+" declaró "+d[1]
+    +(d[0]===d[1]?" · empate, gana la mano":"")+" → suma "+stake+" "+st.names[w];
+   trucoCheckOver(st);
+   if(!st.over&&st.pendingStack.length){st.pending=st.pendingStack.pop();
+    st.msg+=" · sigue el ¡TRUCO! · responde "+st.names[st.pending.to]}}
+  else st.msg=st.names[p]+" declaró "+pts+" · falta que declare "+st.names[1-p];
+  return true}
  if(st.pending){
   if(p!==st.pending.to)return false;
   const pend=st.pending;
@@ -520,10 +536,9 @@ function trucoAct(st,p,act,idx){if(st.over||st.phase==="handEnd")return false;
   if(pend.kind==="envido"){
    st.envidoDone=true;
    if(act==="accept"){canto(st,p,"¡QUIERO!");
-    const a=st.envidoVals[0],b=st.envidoVals[1],w=a===b?st.mano:(a>b?0:1);
-    st.scores[w]+=pend.stake;
-    st.msg="Envido: "+st.names[0]+" "+a+" · "+st.names[1]+" "+b+" → suma "+pend.stake+" "+st.names[w];
-    trucoCheckOver(st)}
+    st.envidoDeclare={stake:pend.stake,declared:[null,null]};
+    st.msg="¡Quiero! A declarar los puntos del envido · en juego "+pend.stake;
+    return true}
    else{canto(st,p,"No quiero");st.scores[pend.from]+=pend.prevStake;
     st.msg="Envido no querido · suma "+pend.prevStake+" "+st.names[pend.from];
     trucoCheckOver(st)}
@@ -579,6 +594,7 @@ function trucoAct(st,p,act,idx){if(st.over||st.phase==="handEnd")return false;
   st.turn=1-p;st.msg="Juega "+st.names[st.turn];return true}
  return false}
 function trucoBot(st){if(st.over||st.phase==="handEnd")return;
+ if(st.envidoDeclare){if(st.envidoDeclare.declared[1]===null)return trucoAct(st,1,"declareEnvido",st.envidoVals[1]);return}
  if(st.pending&&st.pending.to===1){
   const pend=st.pending;
   if(pend.kind==="envido"){
@@ -624,7 +640,7 @@ function maybeBot(){if(!solo||!S)return;let guard=0;
  const botTurn=()=>S&&!S.over&&((S.game==="ajedrez"&&S.turn==="b")||
   (S.game==="poker"&&S.toAct===1&&S.phase!=="showdown")||
   (S.game==="chinchon"&&S.turn===1&&S.phase!=="roundEnd")||
-  (S.game==="truco"&&((S.pending&&S.pending.to===1)||(!S.pending&&(S.turn===1||S.trucoOwner===1||(S.florVals&&S.florVals[1]!==null&&!S.florDone))))&&S.phase!=="handEnd"));
+  (S.game==="truco"&&(((S.envidoDeclare&&S.envidoDeclare.declared[1]===null))||(S.pending&&S.pending.to===1)||(!S.pending&&(S.turn===1||S.trucoOwner===1||(S.florVals&&S.florVals[1]!==null&&!S.florDone))))&&S.phase!=="handEnd"));
  function step(){if(!botTurn()||guard++>20)return;
   if(S.game==="ajedrez")chessBot(S);else if(S.game==="poker")pokerBot(S);
   else if(S.game==="chinchon")chinchonBot(S);else trucoBot(S);
@@ -1026,7 +1042,14 @@ function renderTruco(){const m=me(),o=1-m;
    b+='<button class="canto" onclick="sendAction({act:\'falta\'})">¡Falta envido!</button>'}
   return b};
  let btns="";
- if(S.pending&&S.pending.to===m){
+ if(S.envidoDeclare){
+  const d=S.envidoDeclare.declared;
+  btns+='<div style="text-align:center"><b>🗣 Declarar puntos del envido</b><br>'
+   +S.names[o]+': '+(d[o]!==null?'<b>'+d[o]+'</b>':'esperando…')+'<br>'
+   +S.names[m]+' (vos): '+(d[m]!==null?'<b>'+d[m]+'</b>':'<input id="envidoPts" type="number" min="0" max="33" value="'+S.envidoVals[m]+'" style="width:70px;font-size:20px;text-align:center">')
+   +(d[m]===null?'<br><button class="quiero" onclick="declareEnvido()">Declarar mis puntos</button>':'<br>Esperando a '+S.names[o]+'…')
+   +'</div>'}
+ else if(S.pending&&S.pending.to===m){
   btns+='<button class="quiero" onclick="sendAction({act:\'accept\'})">¡Quiero!</button>'
    +'<button class="noquiero" onclick="sendAction({act:\'reject\'})">No quiero</button>';
   if(S.pending.kind==="envido")btns+=envidoBtns(S.pending.stage);
@@ -1045,7 +1068,7 @@ function renderTruco(){const m=me(),o=1-m;
  if(!btns)btns='<div style="opacity:.8;text-align:center">Esperando…</div>';
  if(S.canto)h+='<div class="cantobanner">'+S.canto.text+'<small>'+S.names[S.canto.by]+'</small></div>';
  h+='<div class="turnbanner'+((myTurn||(S.pending&&S.pending.to===m))?" mine":"")+'">'
-  +(S.pending?(S.pending.to===m?"▶ ¡Te cantaron "+pendLabel+"! ¿Querés?":"⏳ Esperando respuesta de "+S.names[o]+"…")
+  +(S.envidoDeclare?"🗣 ¡A declarar los puntos del envido!":S.pending?(S.pending.to===m?"▶ ¡Te cantaron "+pendLabel+"! ¿Querés?":"⏳ Esperando respuesta de "+S.names[o]+"…")
    :S.phase==="handEnd"?"Mano terminada":myTurn?"▶ Tu turno: jugá una carta o cantá":"⏳ Turno de "+S.names[o]+"…")
   +' · Mano: '+S.names[S.mano]+' · La mano vale '+S.trucoPts
   +(S.scores[m]<15&&S.scores[o]<15?" · en malas":" · en buenas")+'</div>'
@@ -1065,7 +1088,8 @@ function renderTruco(){const m=me(),o=1-m;
  if(S.phase==="handEnd")h+='<div class="winbanner">🎉 '+S.msg+'</div>';
  if(S.phase==="handEnd"&&!S.over)h+='<div class="row"><button onclick="sendAction({type:\'nextHand\'})">Siguiente mano</button></div>';
  return h}
-function trucoPlay(i){if(S.pending||S.turn!==me())return;sendAction({act:"play",idx:i})}
+function trucoPlay(i){if(S.pending||S.envidoDeclare||S.turn!==me())return;sendAction({act:"play",idx:i})}
+function declareEnvido(){const el=document.getElementById("envidoPts");const v=el?parseInt(el.value||"0",10):0;sendAction({act:"declareEnvido",idx:isNaN(v)?0:v})}
 if(typeof document!=="undefined"){
  const tabs=document.getElementById("gtabs");
  tabs.innerHTML=Object.keys(GAMES).map(g=>'<button data-g="'+g+'" class="'+(g===myGame?"on":"")+'" onclick="pickGame(\''+g+'\')">'+GAMES[g]+'</button>').join("");
