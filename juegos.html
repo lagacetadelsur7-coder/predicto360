@@ -433,6 +433,15 @@ function woodTexture(base,dark){const cv=document.createElement("canvas");cv.wid
  for(let i=0;i<5;i++){const x=Math.random()*256,y=Math.random()*256;g.globalAlpha=0.16;g.strokeStyle=dark;
   g.beginPath();g.ellipse(x,y,10+Math.random()*16,4+Math.random()*5,0.2,0,7);g.stroke()}
  g.globalAlpha=1;const tx=new THREE.CanvasTexture(cv);tx.wrapS=tx.wrapT=THREE.RepeatWrapping;return tx}
+function plankTexture(){const cv=document.createElement("canvas");cv.width=cv.height=512;const g=cv.getContext("2d");
+ const tones=["#6b3d1c","#75451f","#5f3517","#7d4b23","#683a1a","#71431e"];
+ for(let r=0;r<6;r++){g.fillStyle=tones[r];g.fillRect(0,r*86,512,86);
+  for(let i=0;i<46;i++){g.strokeStyle="#2e1708";g.globalAlpha=0.06+Math.random()*0.14;g.lineWidth=1+Math.random()*2;
+   g.beginPath();const y=r*86+Math.random()*86;g.moveTo(0,y);
+   for(let x=0;x<=512;x+=42)g.lineTo(x,y+Math.sin(x/46+i)*3);g.stroke()}
+  g.globalAlpha=0.9;g.fillStyle="#241105";g.fillRect(0,r*86,512,3);
+  g.globalAlpha=0.55;g.fillRect((r*173)%512,r*86,3,86)}
+ g.globalAlpha=1;const tx=new THREE.CanvasTexture(cv);tx.wrapS=tx.wrapT=THREE.RepeatWrapping;tx.repeat.set(1.6,1.6);return tx}
 function latheGeo(key,pts){if(!C3.geo[key])C3.geo[key]=new THREE.LatheGeometry(pts.map(p=>new THREE.Vector2(p[0],p[1])),56);return C3.geo[key]}
 function basePts(r,h){return [[0.001,0],[r,0],[r,0.055],[r*0.86,0.09],[r*0.74,0.15],[r*0.62,h]]}
 function pieceGroup(t,c){
@@ -519,15 +528,15 @@ function initChess3D(){
  C3.mat.slit=new THREE.MeshStandardMaterial({color:0x140b06,roughness:0.8});
  /* mesa y tablero */
  const table=new THREE.Mesh(new THREE.BoxGeometry(15,0.5,15),
-  new THREE.MeshStandardMaterial({map:woodTexture("#3a1c0a","#170a03"),roughness:0.72}));
+  new THREE.MeshStandardMaterial({map:plankTexture(),roughness:0.68}));
  table.position.y=-0.62;table.receiveShadow=true;scene.add(table);
  const frame=new THREE.Mesh(new THREE.BoxGeometry(9.7,0.42,9.7),
   new THREE.MeshStandardMaterial({map:woodTexture("#341708","#120702"),roughness:0.55}));
  frame.position.y=-0.21;frame.castShadow=true;frame.receiveShadow=true;scene.add(frame);
  const trim=new THREE.Mesh(new THREE.BoxGeometry(8.34,0.10,8.34),C3.mat.gold);
  trim.position.y=-0.045;trim.receiveShadow=true;scene.add(trim);
- const lightM=new THREE.MeshStandardMaterial({map:woodTexture("#f3dfae","#c49a58"),roughness:0.48});
- const darkM=new THREE.MeshStandardMaterial({map:woodTexture("#7c451f","#3c1e0a"),roughness:0.50});
+ const lightM=new THREE.MeshPhysicalMaterial({color:0xf8f6f0,roughness:0.28,clearcoat:0.5,clearcoatRoughness:0.3});
+ const darkM=new THREE.MeshPhysicalMaterial({color:0x141210,roughness:0.28,clearcoat:0.5,clearcoatRoughness:0.3});
  const sqGeo=new THREE.BoxGeometry(0.985,0.12,0.985);
  for(let sq=0;sq<64;sq++){const x=sq%8,y=(sq/8)|0;
   const m=new THREE.Mesh(sqGeo,((x+y)%2)?darkM:lightM);
