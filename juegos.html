@@ -179,6 +179,12 @@ body.truco-mode .bubble{animation:winpop .7s cubic-bezier(.22,.9,.3,1) both}
 body.truco-mode .cantobanner{animation:winpop .8s cubic-bezier(.22,.9,.3,1) both}
 body.truco-mode .myHand .pc{touch-action:none;cursor:grab}
 body.truco-mode .myHand .pc.dragging{transition:none;cursor:grabbing;z-index:6;box-shadow:0 22px 34px rgba(0,0,0,.65),0 0 20px rgba(0,229,255,.55)}
+/* truco: arrastrar la carta al centro y soltar para jugar */
+body.truco-mode .myHand .pc.drag-src{opacity:.28;filter:saturate(.4)}
+.truco-drag-clone{position:fixed;z-index:999;margin:0;pointer-events:none;cursor:grabbing;will-change:transform;box-shadow:0 26px 40px rgba(0,0,0,.7),0 0 24px rgba(0,229,255,.6)}
+body.truco-dragging .myPlayed{outline:3px dashed rgba(255,225,77,.95);outline-offset:6px;border-radius:16px;background:rgba(255,225,77,.10);transition:background .25s ease,outline-color .25s ease}
+body.truco-dragging .myPlayed.drop-hot{background:rgba(255,225,77,.28);outline-color:#ffe14d}
+body.truco-dragging .myPlayed:empty::after{content:"Soltá acá para jugar";color:#ffe9a8;font-weight:800;font-size:17px;text-shadow:0 2px 8px rgba(0,0,0,.7)}
 
 /* truco: la mano siempre dentro del paño, también tras jugar la 1ª carta */
 body.truco-mode .trucofelt{overflow:hidden}
@@ -1185,19 +1191,51 @@ function renderTruco(){const m=me(),o=1-m;
  return h}
 let trucoDragSuppress=false;
 function initTrucoDrag(){document.querySelectorAll(".myHand .pc").forEach(el=>{
- el.addEventListener("pointerdown",e=>{if(!S||S.pending||S.envidoDeclare||S.turn!==me())return;
-  const sx=e.clientX,sy=e.clientY;let dx=0,dy=0,moved=false;
+ el.addEventListener("pointerdown",e=>{if(!S||S.pending||S.envidoDeclare||S.phase!=="play"||S.over||S.turn!==me())return;
+  if(e.button!==undefined&&e.button!==0)return;
+  const sx=e.clientX,sy=e.clientY,rect=el.getBoundingClientRect();
+  const grabDX=sx-rect.left,grabDY=sy-rect.top;
+  let moved=false,clone=null,raf=0,tx=rect.left,ty=rect.top,cx=rect.left,cy=rect.top,rot=0,lastX=sx;
   try{el.setPointerCapture(e.pointerId)}catch(_){}
-  const mv=ev=>{dx=ev.clientX-sx;dy=ev.clientY-sy;
-   if(Math.abs(dx)+Math.abs(dy)>7)moved=true;
-   if(moved){el.classList.add("dragging");
-    el.style.transform="translate("+dx+"px,"+dy+"px) rotate("+(dx/28)+"deg) scale(1.04)"}};
-  const up=()=>{el.removeEventListener("pointermove",mv);el.removeEventListener("pointerup",up);
-   el.removeEventListener("pointercancel",up);el.classList.remove("dragging");el.style.transform="";
-   if(moved){trucoDragSuppress=true;setTimeout(()=>trucoDragSuppress=false,350);
-    if(dy<-55||Math.hypot(dx,dy)>95)trucoPlay(parseInt(el.dataset.i,10))}};
-  el.addEventListener("pointermove",mv);el.addEventListener("pointerup",up);
-  el.addEventListener("pointercancel",up)});})}
+  const dropEl=()=>document.querySelector(".myPlayed");
+  const inDrop=(x,y)=>{const d=dropEl();if(!d)return false;const r=d.getBoundingClientRect();
+   const play=document.querySelector(".trucoplay");const pr=play?play.getBoundingClientRect():r;
+   /* zona de soltar: el centro del paño, generosa */
+   return x>pr.left+8&&x<pr.right-8&&y>r.top-70&&y<r.bottom+46};
+  const follow=()=>{cx+=(tx-cx)*.32;cy+=(ty-cy)*.32;rot*=.82;
+   if(clone)clone.style.transform="translate3d("+cx+"px,"+cy+"px,0) rotate("+rot+"deg) scale(1.05)";
+   if(Math.abs(tx-cx)>.4||Math.abs(ty-cy)>.4||Math.abs(rot)>.05)raf=requestAnimationFrame(follow);else raf=0};
+  const mv=ev=>{const dx=ev.clientX-sx,dy=ev.clientY-sy;
+   if(!moved&&Math.hypot(dx,dy)>7){moved=true;el.classList.add("drag-src");
+    document.body.classList.add("truco-dragging");
+    clone=el.cloneNode(true);clone.classList.add("truco-drag-clone");clone.classList.remove("drag-src");
+    clone.removeAttribute("onclick");clone.style.left="0";clone.style.top="0";
+    clone.style.width=rect.width+"px";clone.style.height=rect.height+"px";
+    clone.style.transform="translate3d("+cx+"px,"+cy+"px,0) scale(1.05)";
+    document.body.appendChild(clone)}
+   if(moved){ev.preventDefault();tx=ev.clientX-grabDX;ty=ev.clientY-grabDY;
+    rot=Math.max(-9,Math.min(9,(ev.clientX-lastX)*.55));lastX=ev.clientX;
+    const d=dropEl();if(d)d.classList.toggle("drop-hot",inDrop(ev.clientX,ev.clientY));
+    if(!raf)raf=requestAnimationFrame(follow)}};
+  const finish=ev=>{el.removeEventListener("pointermove",mv);el.removeEventListener("pointerup",finish);
+   el.removeEventListener("pointercancel",finish);
+   if(!moved)return;
+   trucoDragSuppress=true;setTimeout(()=>trucoDragSuppress=false,450);
+   document.body.classList.remove("truco-dragging");
+   const d=dropEl();if(d)d.classList.remove("drop-hot");
+   if(raf)cancelAnimationFrame(raf);
+   const playIt=ev.type!=="pointercancel"&&inDrop(ev.clientX,ev.clientY);
+   const idx=parseInt(el.dataset.i,10);
+   let destX=rect.left,destY=rect.top;
+   if(playIt&&d){const r=d.getBoundingClientRect();
+    destX=r.left+r.width/2-rect.width/2;destY=r.top+r.height/2-rect.height/2}
+   if(clone){clone.style.transition="transform .34s cubic-bezier(.22,.9,.3,1)";
+    clone.style.transform="translate3d("+destX+"px,"+destY+"px,0) rotate(0deg) scale(1)";
+    setTimeout(()=>{if(clone)clone.remove();el.classList.remove("drag-src");
+     if(playIt)trucoPlay(idx)},playIt?300:340)}
+   else{el.classList.remove("drag-src");if(playIt)trucoPlay(idx)}};
+  el.addEventListener("pointermove",mv);el.addEventListener("pointerup",finish);
+  el.addEventListener("pointercancel",finish)});})}
 function trucoPlay(i){if(trucoDragSuppress&&typeof event!=="undefined"&&event&&event.type==="click")return;if(S.pending||S.envidoDeclare||S.turn!==me())return;sendAction({act:"play",idx:i})}
 function declareEnvido(){const el=document.getElementById("envidoPts");const v=el?parseInt(el.value||"0",10):0;sendAction({act:"declareEnvido",idx:isNaN(v)?0:v})}
 if(typeof document!=="undefined"){
