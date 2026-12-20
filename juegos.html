@@ -102,6 +102,13 @@ button.noquiero{background:linear-gradient(135deg,#c4001d,#7a1020);font-size:22p
 @keyframes deal{from{transform:translateY(-26px) rotate(-4deg);opacity:0}to{transform:none;opacity:1}}
 .cantobanner{text-align:center;font-size:clamp(30px,7vw,52px);font-weight:900;letter-spacing:1px;color:#ffd94d;text-shadow:0 0 26px rgba(255,47,214,.95),0 4px 0 #7a1020;margin:10px 0;animation:winpop .55s ease}
 .cantobanner small{display:block;font-size:17px;color:#fff;letter-spacing:0}
+.bubblerow{display:flex;justify-content:center;min-height:54px;align-items:flex-end;margin:2px 0}
+.bubble{position:relative;background:#fff;color:#16181d;font-weight:900;font-size:clamp(20px,5vw,30px);padding:10px 20px;border-radius:22px;box-shadow:0 10px 24px rgba(0,0,0,.55);animation:winpop .45s ease;max-width:92%}
+.bubble:after{content:"";position:absolute;left:50%;bottom:-13px;transform:translateX(-50%);border:8px solid transparent;border-top:14px solid #fff;border-bottom:0}
+.bubble.mine{background:linear-gradient(135deg,#ffe9fb,#d8f7ff)}
+.bubble.mine:after{border-top-color:#d8f7ff}
+.cantolog{background:rgba(0,0,0,.4);border:1px solid rgba(255,217,77,.5);border-radius:14px;padding:10px 14px;margin:10px auto;max-width:560px;text-align:left;font-size:16px}
+.cantolog b{color:#ffd94d}
 @media(max-width:640px){.pc{width:66px;height:94px}.pc.small{width:52px;height:75px}.hand{min-height:100px}h1{font-size:26px}}
 </style></head><body>
 <h1>♟ INTENSA JUEGOS 🃏</h1><p class="sub">Cé vs Lali · en vivo, en tiempo real</p>
@@ -396,7 +403,7 @@ function trucoHand(st){st.deck=spanishDeck();st.hands=[st.deck.splice(0,3),st.de
  st.florVals=[florVal(st.hands[0]),florVal(st.hands[1])];
  st.played=[[],[]];st.tricks=[];st.turn=st.mano;
  st.trucoLevel=0;st.trucoPts=1;st.trucoOwner=null;st.trucoCalled=false;
- st.envidoDone=false;st.florDone=false;st.pending=null;st.pendingStack=[];st.phase="play";st.canto=null;
+ st.envidoDone=false;st.florDone=false;st.pending=null;st.pendingStack=[];st.phase="play";st.canto=null;if(!st.cantoLog)st.cantoLog=[];
  st.msg="Mano de "+st.names[st.mano]+" · juega "+st.names[st.turn]}
 function trucoWinner(st){const w=st.tricks;
  if(w.length>=2&&w[0]!==null&&(w[1]===w[0]||w[1]===null))return w[0];
@@ -412,7 +419,10 @@ function trucoCheckOver(st){const w=st.scores[0]>=30?0:(st.scores[1]>=30?1:null)
 function trucoEndHand(st,winner,pts,why){st.scores[winner]+=pts;st.phase="handEnd";st.pending=null;st.pendingStack=[];
  st.msg=why+" · "+st.names[winner]+" suma "+pts+". Puntaje: "+st.names[0]+" "+st.scores[0]+" — "+st.names[1]+" "+st.scores[1];
  trucoCheckOver(st);st.mano=1-st.mano;return true}
-function canto(st,p,text){st.canto={text:text,by:p,ts:Date.now()}}
+function canto(st,p,text){st.canto={text:text,by:p,ts:Date.now()};
+ if(!st.cantoLog)st.cantoLog=[];
+ st.cantoLog.push({text:text,by:p,name:st.names[p]});
+ if(st.cantoLog.length>14)st.cantoLog=st.cantoLog.slice(-14)}
 function envidoStakeFor(st,kind,chain){if(kind==="falta")return faltaStake(st);
  if(kind==="real")return chain+3;return chain+2}
 function trucoAct(st,p,act,idx){if(st.over||st.phase==="handEnd")return false;
@@ -869,6 +879,7 @@ function renderChinchon(){const m=me(),o=1-m,myTurn=S.turn===m&&!S.over&&S.phase
  const dwAfter=sel!==null?deadwood(S.hands[m].filter((_,i)=>i!==sel)):null;
  let h=scoreCards(100)
   +'<div class="turnbanner'+(myTurn?" mine":"")+'">'+(S.phase==="roundEnd"?"Ronda terminada":myTurn?(S.phase==="draw"?"▶ Tu turno: robá del mazo o levantá el descarte":"▶ Tu turno: elegí una carta y descartá o cerrá"):"⏳ Turno de "+S.names[o]+"…")+'</div>'
+  +bubble(o,false)
   +'<div style="text-align:center">'+S.names[o]+'</div><div class="hand">'
   +S.hands[o].map(c=>cardHTML(c,{back:!S.reveal,small:true})).join("")+'</div>'
   +'<div class="felt"><div class="row"><div>Mazo ('+deckCount+')<div class="hand">'+cardHTML(null,{back:true})+'</div>'
@@ -891,17 +902,22 @@ function renderTruco(){const m=me(),o=1-m;
    :S.pending.kind==="flor"?"contraflor ("+S.pending.stake+" en juego)"
    :["","truco","retruco","vale cuatro"][S.pending.level]):"";
  let h=scoreCards(30);
+ const lastCantoOf=pl=>{const log=S.cantoLog||[];for(let i=log.length-1;i>=0;i--)if(log[i].by===pl)return log[i];return null};
+ const bubble=(pl,mine)=>{const c=lastCantoOf(pl);
+  return '<div class="bubblerow">'+(c?'<div class="bubble'+(mine?" mine":"")+'">💬 '+c.text+'</div>':"")+'</div>'};
  if(S.canto)h+='<div class="cantobanner">'+S.canto.text+'<small>'+S.names[S.canto.by]+'</small></div>';
  h+='<div class="turnbanner'+((myTurn||(S.pending&&S.pending.to===m))?" mine":"")+'">'
   +(S.pending?(S.pending.to===m?"▶ ¡Te cantaron "+pendLabel+"! ¿Querés?":"⏳ Esperando respuesta de "+S.names[o]+"…")
    :S.phase==="handEnd"?"Mano terminada":myTurn?"▶ Tu turno: jugá una carta o cantá":"⏳ Turno de "+S.names[o]+"…")
   +' · Mano: '+S.names[S.mano]+' · La mano vale '+S.trucoPts
   +(S.scores[m]<15&&S.scores[o]<15?" · en malas":" · en buenas")+'</div>'
+  +bubble(o,false)
   +'<div style="text-align:center">'+S.names[o]+'</div><div class="hand">'
   +S.hands[o].map(c=>cardHTML(c,{back:true,small:true})).join("")+'</div>'
   +'<div class="felt"><div class="row"><div>'+S.names[o]+'<div class="hand">'+S.played[o].map(c=>cardHTML(c,{small:true})).join("")+'</div></div>'
   +'<div>'+S.names[m]+'<div class="hand">'+S.played[m].map(c=>cardHTML(c,{small:true})).join("")+'</div></div></div>'
   +'<div>Bazas: '+(S.tricks.length?S.tricks.map(t=>t===null?"🤝 parda":"🏅 "+S.names[t]).join(" · "):"—")+'</div></div>'
+  +bubble(m,true)
   +'<div style="text-align:center">'+S.names[m]+' (vos) · tu envido: <b>'+S.envidoVals[m]+'</b>'
   +(S.florVals[m]!==null?' · 🌸 ¡tenés flor '+S.florVals[m]+'!':"")+'</div><div class="hand">'
   +sortedHand(S.hands[m]).map(x=>cardHTML(x.c,{onclick:"trucoPlay("+x.i+")"})).join("")+'</div>';
@@ -932,6 +948,8 @@ function renderTruco(){const m=me(),o=1-m;
   h+='</div>'}
  if(S.phase==="handEnd")h+='<div class="winbanner">🎉 '+S.msg+'</div>';
  if(S.phase==="handEnd"&&!S.over)h+='<div class="row"><button onclick="sendAction({type:\'nextHand\'})">Siguiente mano</button></div>';
+ if(S.cantoLog&&S.cantoLog.length)h+='<div class="cantolog"><b>🗣 Cantos:</b><br>'
+  +S.cantoLog.slice(-8).map(c=>c.name+': <b>'+c.text+'</b>').join('<br>')+'</div>';
  return h}
 function trucoPlay(i){if(S.pending||S.turn!==me())return;sendAction({act:"play",idx:i})}
 if(typeof document!=="undefined"){
