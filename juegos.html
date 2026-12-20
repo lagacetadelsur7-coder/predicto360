@@ -125,8 +125,40 @@ button.noquiero{background:linear-gradient(135deg,#c4001d,#7a1020);font-size:22p
 #invitePop .bell{font-size:64px}#invitePop .msg{font-size:clamp(26px,6vw,38px);font-weight:900;color:#fff;margin:10px 0 22px}
 #invitePop button{font-size:22px;padding:16px 30px;margin:6px}
 @media(max-width:640px){.pc{width:66px;height:94px}.pc.small{width:52px;height:75px}.hand{min-height:100px}h1{font-size:26px}}
+
+/* truco viewport: todo visible sin scroll, igual para Cé y Lali */
+body.truco-mode h1,body.truco-mode .sub,body.truco-mode .credit{display:none}
+body.truco-mode .wrap{max-width:1180px;padding:4px}
+body.truco-mode #gameCard{padding:6px 8px;margin-bottom:0}
+body.truco-mode #status{font-size:15px;min-height:20px;line-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.truco-mode .scorepanel{margin:2px 0;gap:6px}
+body.truco-mode .scorecard{padding:2px 12px;min-width:110px;border-radius:10px;font-size:14px}
+body.truco-mode .scorecard b{font-size:19px;display:inline;margin-left:6px}
+body.truco-mode .progress{display:none}
+body.truco-mode .turnbanner{font-size:16px;padding:5px 8px;margin:4px 0}
+body.truco-mode .cantobanner{font-size:clamp(20px,4vh,34px);margin:2px 0}
+body.truco-mode .cantobanner small{display:inline;font-size:15px;margin-left:8px}
+body.truco-mode .trucofelt{height:calc(100dvh - 212px);min-height:360px;margin:4px 0;padding:10px 14px;border-width:8px;border-radius:38px}
+body.truco-mode .trucoplay{gap:2px;min-height:0}
+body.truco-mode .trucoplay .hand{min-height:0;margin:2px 0;gap:6px}
+body.truco-mode .trucoplay .pc{width:min(84px,11vh);height:auto;aspect-ratio:86/122}
+body.truco-mode .trucoplay .pc.small{width:min(60px,8vh);height:auto;aspect-ratio:63/90}
+body.truco-mode .trucobtns{gap:6px;justify-content:center;overflow-y:auto;padding:4px 10px 4px 2px}
+body.truco-mode .trucobtns h3,body.truco-mode .trucoside h3{font-size:16px}
+body.truco-mode .trucobtns button.canto,body.truco-mode .trucobtns button.quiero,body.truco-mode .trucobtns button.noquiero{font-size:19px;padding:11px 8px;border-radius:13px}
+body.truco-mode .trucobtns button.ghost{font-size:16px;padding:10px 8px}
+body.truco-mode .trucoside{gap:5px;overflow:hidden;padding:4px 2px 4px 10px}
+body.truco-mode .trucoside .bubble{font-size:17px;padding:6px 11px}
+body.truco-mode .trucoside .cantolog{font-size:13px;overflow-y:auto;flex:1;min-height:0}
+body.truco-mode #gameCard>.row{margin-top:5px!important;gap:6px}
+body.truco-mode #gameCard>.row button{padding:7px 14px;font-size:14px}
+body.truco-mode #log{display:none}
+body.truco-mode .winbanner{font-size:20px;margin:4px}
+@media(max-width:640px){body.truco-mode .trucofelt{grid-template-columns:112px 1fr 126px;padding:8px 6px;height:calc(100dvh - 212px)}
+body.truco-mode .trucobtns button.canto,body.truco-mode .trucobtns button.quiero,body.truco-mode .trucobtns button.noquiero{font-size:16px;padding:9px 4px}
+body.truco-mode .turnbanner{font-size:14px}body.truco-mode .scorecard{min-width:92px;font-size:13px}}
 </style></head><body>
-<h1>♟ INTENSA JUEGOS 🃏</h1><p class="sub">Cé vs Lali · en vivo, en tiempo real</p><p style="text-align:center;color:#8f7fb8;font-size:11px;margin:-8px 0 8px">Cartas españolas: baraja Heraclio Fournier (Vitoria) · Wikimedia Commons CC BY-SA 4.0</p>
+<h1>♟ INTENSA JUEGOS 🃏</h1><p class="sub">Cé vs Lali · en vivo, en tiempo real</p><p class="credit" style="text-align:center;color:#8f7fb8;font-size:11px;margin:-8px 0 8px">Cartas españolas: baraja Heraclio Fournier (Vitoria) · Wikimedia Commons CC BY-SA 4.0</p>
 <div class="wrap">
 <div class="card" id="lobby">
  <div class="row"><input id="name" value="Cé" maxlength="20" type="hidden">
@@ -154,7 +186,7 @@ const SUPABASE_URL="https://lhatspnvxujisxyigvbp.supabase.co";
 const SUPABASE_KEY="sb_publishable_mtsrlTdaQCgMKzfOobIpiQ_G_Io0CiH";
 const GAMES={ajedrez:"♟ Ajedrez",poker:"🃏 Póker",chinchon:"🎴 Chinchón",truco:"🇦🇷 Truco"};
 let myGame="ajedrez",role=null,room=null,channel=null,solo=false,myName="Cé",S=null,sel=null;
-let sbClient=null,lobbyCh=null,otherOnline=false,pendingInvite=null,registered=false;
+let sbClient=null,lobbyCh=null,otherOnline=false,pendingInvite=null,registered=false,trucoCentered=false;
 function sb(){if(!sbClient)sbClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);return sbClient}
 function displayName(n){return n==="Cé"?"César":n}
 function updPresence(){const el=document.getElementById("presence");if(!el)return;const o=otherName();
@@ -664,7 +696,7 @@ function connect(code){channel=sb().channel("juegos-"+code,{config:{broadcast:{s
   const to=setTimeout(()=>{if(!done){done=true;reject(new Error("timeout"))}},12000);
   channel.subscribe(st=>{if(st==="SUBSCRIBED"&&!done){done=true;clearTimeout(to);resolve(channel)}
    else if((st==="CHANNEL_ERROR"||st==="TIMED_OUT")&&!done){done=true;clearTimeout(to);reject(new Error(st))}})})}
-function showGame(){document.getElementById("lobby").style.display="none";document.getElementById("gameCard").style.display="block"}
+function showGame(){trucoCentered=false;document.getElementById("lobby").style.display="none";document.getElementById("gameCard").style.display="block"}
 function createRoom(isSolo){myName=document.getElementById("name").value||"Cé";solo=isSolo;role="host";
  room=Array.from({length:4},()=>"ABCDEFGHJKMNPQRSTUVWXYZ23456789"[Math.floor(Math.random()*31)]).join("");
  S=initState(myGame,[myName,solo?"La compu":"Esperando rival…"]);showGame();
@@ -690,7 +722,11 @@ function render(){if(!S)return;document.getElementById("status").textContent=(S.
  if(S.game==="ajedrez"){g.innerHTML=renderChess()}
  else if(S.game==="poker")g.innerHTML=renderPoker();
  else if(S.game==="chinchon")g.innerHTML=renderChinchon();
- else g.innerHTML=renderTruco()}
+ else g.innerHTML=renderTruco();
+ document.body.classList.toggle("truco-mode",S.game==="truco");
+ if(S.game==="truco"&&!trucoCentered){trucoCentered=true;
+  requestAnimationFrame(()=>{const gc=document.getElementById("gameCard");
+   if(gc)gc.scrollIntoView({block:"start"});window.scrollTo(0,0)})}}
 /* CHESS 3D (Three.js, piezas Staunton por torno/lathe) */
 let chessHints=[],chessFlip=false,chess3DOff=false;
 const C3={ready:false,failed:false,renderer:null,scene:null,camera:null,pieces:null,marks:null,squares:[],az:0,el:1.18,r:12.4,prev:null,anim:null,geo:{},mat:{}};
