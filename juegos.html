@@ -157,6 +157,7 @@ body.truco-mode .winbanner{font-size:20px;margin:4px}
 @media(max-width:640px){body.truco-mode .trucofelt{grid-template-columns:112px 1fr 126px;padding:8px 6px;height:calc(100dvh - 212px)}
 body.truco-mode .trucobtns button.canto,body.truco-mode .trucobtns button.quiero,body.truco-mode .trucobtns button.noquiero{font-size:16px;padding:9px 4px}
 body.truco-mode .turnbanner{font-size:14px}body.truco-mode .scorecard{min-width:92px;font-size:13px}}
+body.truco-mode .trucofelt.handend{height:calc(100dvh - 302px);min-height:320px}body.truco-mode .nexthand button{padding:9px 22px;font-size:17px}
 </style></head><body>
 <h1>♟ INTENSA JUEGOS 🃏</h1><p class="sub">Cé vs Lali · en vivo, en tiempo real</p><p class="credit" style="text-align:center;color:#8f7fb8;font-size:11px;margin:-8px 0 8px">Cartas españolas: baraja Heraclio Fournier (Vitoria) · Wikimedia Commons CC BY-SA 4.0</p>
 <div class="wrap">
@@ -509,7 +510,7 @@ function trucoWinner(st){const w=st.tricks;
  if(w.length>=2&&w[0]!==null&&(w[1]===w[0]||w[1]===null))return w[0];
  if(w.length>=2&&w[0]===null&&w[1]!==null)return w[1];
  if(w.length===3){
-  if(w[0]!==null&&w[2]===null)return w[0];
+  if(w[2]===null)return w[0]!==null?w[0]:st.mano;
   const c=[0,0];w.forEach(x=>{if(x!==null)c[x]++});
   if(c[0]!==c[1])return c[0]>c[1]?0:1;
   return st.mano}
@@ -1114,7 +1115,7 @@ function renderTruco(){const m=me(),o=1-m;
    :S.phase==="handEnd"?"Mano terminada":myTurn?"▶ Tu turno: jugá una carta o cantá":"⏳ Turno de "+S.names[o]+"…")
   +' · Mano: '+S.names[S.mano]+' · La mano vale '+S.trucoPts
   +(S.scores[m]<15&&S.scores[o]<15?" · en malas":" · en buenas")+'</div>'
-  +'<div class="felt trucofelt"><aside class="trucobtns"><h3>🎴 Cantar</h3>'+btns+'</aside><div class="trucoplay">'
+  +'<div class="felt trucofelt'+(S.phase==="handEnd"?" handend":"")+'"><aside class="trucobtns"><h3>🎴 Cantar</h3>'+btns+'</aside><div class="trucoplay">'
   +'<div><div>'+S.names[o]+'</div><div class="hand">'+S.hands[o].map(c=>cardHTML(c,{back:true,small:true})).join("")+'</div>'
   +'<div class="hand">'+(S.played[o].length?S.played[o].map(c=>cardHTML(c)).join(""):'')+'</div></div>'
   +(S.tricks.length?'<div>'+S.tricks.map(t=>t===null?"🤝 parda":"🏅 "+S.names[t]).join(" · ")+'</div>':'')
@@ -1128,7 +1129,7 @@ function renderTruco(){const m=me(),o=1-m;
   +(S.cantoLog&&S.cantoLog.length?'<div class="cantolog">'+S.cantoLog.slice(-8).map(c=>c.name+': <b>'+c.text+'</b>').join('<br>')+'</div>':'<div class="cantolog">Todavía no se cantó nada</div>')
   +'</aside></div>';
  if(S.phase==="handEnd")h+='<div class="winbanner">🎉 '+S.msg+'</div>';
- if(S.phase==="handEnd"&&!S.over)h+='<div class="row"><button onclick="sendAction({type:\'nextHand\'})">Siguiente mano</button></div>';
+ if(S.phase==="handEnd"&&!S.over)h+='<div class="row nexthand"><button onclick="sendAction({type:\'nextHand\'})">Siguiente mano</button></div>';
  return h}
 function trucoPlay(i){if(S.pending||S.envidoDeclare||S.turn!==me())return;sendAction({act:"play",idx:i})}
 function declareEnvido(){const el=document.getElementById("envidoPts");const v=el?parseInt(el.value||"0",10):0;sendAction({act:"declareEnvido",idx:isNaN(v)?0:v})}
