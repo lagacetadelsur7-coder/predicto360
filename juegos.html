@@ -96,7 +96,7 @@ button.quick{background:rgba(255,255,255,.12);border:1px solid #ffd94d;padding:8
 .bigwin{position:fixed;inset:0;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(10,4,24,.72);pointer-events:none;animation:winpop .8s ease}.bigwin .star{font-size:130px;color:#ffd700;text-shadow:0 0 45px #ffd700,0 0 90px #ff8c00;animation:starpulse 1.1s ease-in-out infinite;line-height:1}.bigwin .txt{font-size:clamp(44px,10vw,84px);font-weight:900;color:#fff;text-shadow:0 0 30px #ffd700,0 4px 0 #8a5a00}@keyframes starpulse{50%{transform:scale(1.18) rotate(8deg)}}.winbanner{font-size:26px;font-weight:900;color:#ffd94d;animation:winpop .7s ease;text-shadow:0 0 22px rgba(255,217,77,.9);text-align:center;margin:8px}
 @keyframes winpop{0%{transform:scale(.6);opacity:0}60%{transform:scale(1.15)}100%{transform:scale(1)}}
 .turnbanner{text-align:center;font-size:19px;font-weight:800;padding:8px;border-radius:12px;margin:8px 0;background:rgba(255,255,255,.08)}
-.turnbanner.mine{background:linear-gradient(90deg,rgba(255,47,214,.45),rgba(0,229,255,.45));box-shadow:0 0 18px rgba(0,229,255,.5);animation:pulseb 1.4s infinite}
+.turnbanner.mine{background:linear-gradient(90deg,rgba(255,47,214,.45),rgba(0,229,255,.45));box-shadow:0 0 18px rgba(0,229,255,.5);animation:pulseb 1.4s 1}
 @keyframes pulseb{50%{filter:brightness(1.35)}}
 .scorepanel{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:8px 0}
 .scorecard{background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.35);border-radius:14px;padding:8px 16px;text-align:center;min-width:130px}
@@ -111,6 +111,7 @@ button.noquiero{background:linear-gradient(135deg,#c4001d,#7a1020);font-size:22p
 .hand .pc:nth-child(2){animation-delay:.07s}.hand .pc:nth-child(3){animation-delay:.14s}.hand .pc:nth-child(4){animation-delay:.21s}.hand .pc:nth-child(5){animation-delay:.28s}.hand .pc:nth-child(6){animation-delay:.35s}.hand .pc:nth-child(7){animation-delay:.42s}.hand .pc:nth-child(8){animation-delay:.49s}
 @keyframes deal{from{transform:translateY(-26px) rotate(-4deg);opacity:0}to{transform:none;opacity:1}}
 .cantobanner{text-align:center;font-size:clamp(30px,7vw,52px);font-weight:900;letter-spacing:1px;color:#ffd94d;text-shadow:0 0 26px rgba(255,47,214,.95),0 4px 0 #7a1020;margin:10px 0;animation:winpop .55s ease}
+.noflash{animation:none!important}
 .cantobanner small{display:block;font-size:17px;color:#fff;letter-spacing:0}
 .bubblerow{display:flex;justify-content:center;min-height:54px;align-items:flex-end;margin:2px 0}
 .bubble{position:relative;background:#fff;color:#16181d;font-weight:900;font-size:clamp(20px,5vw,30px);padding:10px 20px;border-radius:22px;box-shadow:0 10px 24px rgba(0,0,0,.55);animation:winpop .45s ease;max-width:92%}
@@ -569,7 +570,7 @@ function trucoEndHand(st,winner,pts,why){st.scores[winner]+=pts;st.phase="handEn
  trucoCheckOver(st);st.mano=1-st.mano;return true}
 function canto(st,p,text){st.canto={text:text,by:p,ts:Date.now()};
  if(!st.cantoLog)st.cantoLog=[];
- st.cantoLog.push({text:text,by:p,name:st.names[p]});
+ st.cantoLog.push({text:text,by:p,name:st.names[p],ts:st.canto.ts});
  if(st.cantoLog.length>14)st.cantoLog=st.cantoLog.slice(-14)}
 function envidoStakeFor(st,kind,chain){if(kind==="falta")return faltaStake(st);
  if(kind==="real")return chain+3;return chain+2}
@@ -1144,7 +1145,7 @@ function renderTruco(){const m=me(),o=1-m;
  let h=trucoScoreHTML();
  const lastCantoOf=pl=>{const log=S.cantoLog||[];for(let i=log.length-1;i>=0;i--)if(log[i].by===pl)return log[i];return null};
  const bubble=(pl,mine)=>{const c=lastCantoOf(pl);
-  return '<div class="bubblerow">'+(c?'<div class="bubble'+(mine?" mine":"")+'">💬 '+c.text+'</div>':"")+'</div>'};
+  return '<div class="bubblerow">'+(c?'<div class="bubble noflash'+(mine?" mine":"")+'">💬 '+c.text+'</div>':"")+'</div>'};
  const envidoBtns=(stage)=>{let b="";
   if(stage!=="falta"){
    if(stage==="none"||stage==="envido")b+='<button class="canto" onclick="sendAction({act:\'envido\'})">¡Envido!</button>';
@@ -1176,7 +1177,7 @@ function renderTruco(){const m=me(),o=1-m;
     +(S.trucoLevel===0?"¡Truco!":S.trucoLevel===1?"¡Retruco!":"¡Vale cuatro!")+'</button>';
   if(myTurn)btns+='<button class="ghost" onclick="sendAction({act:\'mazo\'})">Irse al mazo</button>'}
  if(!btns)btns='<div style="opacity:.8;text-align:center">Esperando…</div>';
- if(S.canto)h+='<div class="cantobanner">'+S.canto.text+'<small>'+S.names[S.canto.by]+'</small></div>';
+ if(S.canto){const ck='banner:'+(S.canto.ts||(S.canto.by+':'+S.canto.text+':'+((S.cantoLog||[]).length)));window.__cantoSeen=window.__cantoSeen||{};const seen=!!window.__cantoSeen[ck];window.__cantoSeen[ck]=1;h+='<div class="cantobanner'+(seen?' noflash':'')+'">'+S.canto.text+'<small>'+S.names[S.canto.by]+'</small></div>'}
  h+='<div class="turnbanner'+((myTurn||(S.pending&&S.pending.to===m))?" mine":"")+'">'
   +(S.envidoDeclare?"🗣 ¡A declarar los puntos del envido!":S.pending?(S.pending.to===m?"▶ ¡Te cantaron "+pendLabel+"! ¿Querés?":"⏳ Esperando respuesta de "+S.names[o]+"…")
    :S.phase==="handEnd"?"Mano terminada":myTurn?"▶ Tu turno: jugá una carta o cantá":"⏳ Turno de "+S.names[o]+"…")
