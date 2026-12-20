@@ -138,7 +138,7 @@ body.truco-mode .progress{display:none}
 body.truco-mode .turnbanner{font-size:16px;padding:5px 8px;margin:4px 0}
 body.truco-mode .cantobanner{font-size:clamp(20px,4vh,34px);margin:2px 0}
 body.truco-mode .cantobanner small{display:inline;font-size:15px;margin-left:8px}
-body.truco-mode .trucofelt{height:calc(100dvh - 212px);min-height:360px;margin:4px 0;padding:10px 14px;border-width:8px;border-radius:38px}
+body.truco-mode .trucofelt{height:calc(100dvh - 258px);min-height:360px;margin:4px 0;padding:10px 14px;border-width:8px;border-radius:38px}
 body.truco-mode .trucoplay{gap:2px;min-height:0}
 body.truco-mode .trucoplay .hand{min-height:0;margin:2px 0;gap:6px}
 body.truco-mode .trucoplay .pc{width:min(84px,11vh);height:auto;aspect-ratio:86/122}
@@ -154,10 +154,21 @@ body.truco-mode #gameCard>.row{margin-top:5px!important;gap:6px}
 body.truco-mode #gameCard>.row button{padding:7px 14px;font-size:14px}
 body.truco-mode #log{display:none}
 body.truco-mode .winbanner{font-size:20px;margin:4px}
-@media(max-width:640px){body.truco-mode .trucofelt{grid-template-columns:112px 1fr 126px;padding:8px 6px;height:calc(100dvh - 212px)}
+@media(max-width:640px){body.truco-mode .trucofelt{grid-template-columns:112px 1fr 126px;padding:8px 6px;height:calc(100dvh - 258px)}
 body.truco-mode .trucobtns button.canto,body.truco-mode .trucobtns button.quiero,body.truco-mode .trucobtns button.noquiero{font-size:16px;padding:9px 4px}
 body.truco-mode .turnbanner{font-size:14px}body.truco-mode .scorecard{min-width:92px;font-size:13px}}
-body.truco-mode .trucofelt.handend{height:calc(100dvh - 302px);min-height:320px}body.truco-mode .nexthand button{padding:9px 22px;font-size:17px}
+body.truco-mode .trucofelt.handend{height:calc(100dvh - 348px);min-height:320px}body.truco-mode .nexthand button{padding:9px 22px;font-size:17px}
+
+/* tanteador de fósforos truco: cuadraditos de 5 con diagonal, malas y buenas */
+.matchscore{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:2px 0}
+.matchcard{background:linear-gradient(160deg,rgba(216,180,254,.30),rgba(168,85,247,.18));border:1px solid rgba(216,180,254,.75);border-radius:14px;padding:4px 14px 6px;text-align:center;min-width:300px}
+.matchcard.turn{border-color:#ffd94d;box-shadow:0 0 16px rgba(255,217,77,.75)}
+.matchcard .mname{font-weight:900;font-size:16px;color:#f3e8ff}
+.matchcard .mname b{color:#ffd94d;font-size:19px;margin-left:6px}
+.matchrow{display:flex;align-items:center;gap:7px;justify-content:center;line-height:1}
+.matchrow .mlab{font-size:12px;font-weight:800;letter-spacing:1px;color:#e9d5ff;width:52px;text-align:right;text-transform:uppercase}
+.matchsq{width:34px;height:34px;flex:0 0 auto}
+@media(max-width:640px){.matchcard{min-width:0;padding:4px 8px 6px}.matchsq{width:28px;height:28px}.matchrow .mlab{width:44px;font-size:11px}}
 </style></head><body>
 <h1>♟ INTENSA JUEGOS 🃏</h1><p class="sub">Cé vs Lali · en vivo, en tiempo real</p><p class="credit" style="text-align:center;color:#8f7fb8;font-size:11px;margin:-8px 0 8px">Cartas españolas: baraja Heraclio Fournier (Vitoria) · Wikimedia Commons CC BY-SA 4.0</p>
 <div class="wrap">
@@ -1074,12 +1085,26 @@ function dragStart(ev,idx){dragIdx=idx;dragX=ev.clientX;dragMoved=false;
  document.addEventListener("pointermove",move);document.addEventListener("pointerup",up)}
 function selCard(i){if(dragMoved)return;sel=sel===i?null:i;render()}
 function chinchonBtn(act){if(sel===null){alert("Primero tocá una carta");return}const i=sel;sel=null;sendAction({act:act,idx:i})}
+function matchSquare(n){const sticks=[[6,28,6,6],[6,6,28,6],[28,6,28,28],[28,28,6,28],[6,28,28,6]];
+ let h='<svg class="matchsq" viewBox="0 0 34 34" aria-label="'+n+'">';
+ sticks.forEach((st,i)=>{const on=i<n;
+  h+='<line x1="'+st[0]+'" y1="'+st[1]+'" x2="'+st[2]+'" y2="'+st[3]+'" stroke="'+(on?"#e8b04b":"rgba(255,255,255,.14)")+'" stroke-width="3.4" stroke-linecap="round"/>'
+   +(on?'<circle cx="'+st[2]+'" cy="'+st[3]+'" r="2.6" fill="#d92632"/>':"")});
+ return h+"</svg>"}
+function matchRow(label,pts){let h='<div class="matchrow"><span class="mlab">'+label+"</span>";
+ for(let q=0;q<3;q++)h+=matchSquare(Math.max(0,Math.min(5,pts-q*5)));
+ return h+"</div>"}
+function trucoScoreHTML(){return '<div class="matchscore">'+[0,1].map(p=>
+ '<div class="matchcard'+((S.turn===p||S.mano===p)?" turn":"")+'"><div class="mname">'+S.names[p]+"<b>"+S.scores[p]+"</b></div>"
+ +matchRow("Malas",Math.min(15,S.scores[p]))
+ +matchRow("Buenas",Math.max(0,S.scores[p]-15))
+ +"</div>").join("")+"</div>"}
 function renderTruco(){const m=me(),o=1-m;
  const myTurn=S.turn===m&&!S.pending&&S.phase==="play"&&!S.over;
  const pendLabel=S.pending?(S.pending.kind==="envido"?"envido ("+S.pending.stake+" en juego)"
    :S.pending.kind==="flor"?"contraflor ("+S.pending.stake+" en juego)"
    :["","truco","retruco","vale cuatro"][S.pending.level]):"";
- let h=scoreCards(30);
+ let h=trucoScoreHTML();
  const lastCantoOf=pl=>{const log=S.cantoLog||[];for(let i=log.length-1;i>=0;i--)if(log[i].by===pl)return log[i];return null};
  const bubble=(pl,mine)=>{const c=lastCantoOf(pl);
   return '<div class="bubblerow">'+(c?'<div class="bubble'+(mine?" mine":"")+'">💬 '+c.text+'</div>':"")+'</div>'};
@@ -1148,6 +1173,6 @@ if(typeof document!=="undefined"){
   document.getElementById("joinCode").value=sala;setTimeout(joinRoom,400)}
 }
 function pickGame(g){myGame=g;document.querySelectorAll("#gtabs button").forEach(b=>b.classList.toggle("on",b.dataset.g===g))}
-if(typeof module!=="undefined")module.exports={chessInit,chessMove,legalMoves,pokerInit,pokerAct,pokerMinRaiseTo,eval7,chinchonInit,chinchonAct,deadwood,isChinchon,layoffDeadwood,trucoInit,trucoAct,trucoWinner,envidoVal,florVal,faltaStake,trucoPower};
+if(typeof module!=="undefined")module.exports={chessInit,chessMove,legalMoves,pokerInit,pokerAct,pokerMinRaiseTo,eval7,chinchonInit,chinchonAct,deadwood,isChinchon,layoffDeadwood,trucoInit,trucoAct,trucoWinner,envidoVal,florVal,faltaStake,trucoPower,matchSquare,matchRow};
 </script>
 </body></html>
