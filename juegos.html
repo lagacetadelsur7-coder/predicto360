@@ -110,21 +110,29 @@ button.noquiero{background:linear-gradient(135deg,#c4001d,#7a1020);font-size:22p
 .bubble.mine:after{border-top-color:#d8f7ff}
 .cantolog{background:rgba(0,0,0,.4);border:1px solid rgba(255,217,77,.5);border-radius:14px;padding:10px 14px;margin:10px auto;max-width:560px;text-align:left;font-size:16px}
 .cantolog b{color:#ffd94d}
+.presence{text-align:center;font-size:18px;font-weight:800;color:#d9c8ff;margin:8px 0}.presence .on{color:#39ff6a}.nickbtn.on{outline:3px solid #39ff6a;box-shadow:0 0 18px rgba(57,255,106,.7)}
+#invitePop{position:fixed;inset:0;z-index:120;display:none;align-items:center;justify-content:center;background:rgba(10,4,24,.78);padding:18px}
+#invitePop .box{background:linear-gradient(160deg,#2a1450,#12082e);border:2px solid #ffd700;border-radius:24px;padding:30px 26px;text-align:center;max-width:460px;width:100%;box-shadow:0 0 50px rgba(255,215,0,.55);animation:winpop .5s ease}
+#invitePop .bell{font-size:64px}#invitePop .msg{font-size:clamp(26px,6vw,38px);font-weight:900;color:#fff;margin:10px 0 22px}
+#invitePop button{font-size:22px;padding:16px 30px;margin:6px}
 @media(max-width:640px){.pc{width:66px;height:94px}.pc.small{width:52px;height:75px}.hand{min-height:100px}h1{font-size:26px}}
 </style></head><body>
 <h1>♟ INTENSA JUEGOS 🃏</h1><p class="sub">Cé vs Lali · en vivo, en tiempo real</p><p style="text-align:center;color:#8f7fb8;font-size:11px;margin:-8px 0 8px">Cartas españolas: baraja Heraclio Fournier (Vitoria) · Wikimedia Commons CC BY-SA 4.0</p>
 <div class="wrap">
 <div class="card" id="lobby">
- <div class="row"><label>Tu nombre <input id="name" value="Cé" maxlength="20"></label>
- <button class="ghost" onclick="setName('Cé')">Soy Cé</button><button class="ghost" onclick="setName('Lali')">Soy Lali</button></div>
+ <div class="row"><input id="name" value="Cé" maxlength="20" type="hidden">
+ <button class="ghost nickbtn" id="nickCe" onclick="setName('Cé')">Soy Cé</button><button class="ghost nickbtn" id="nickLali" onclick="setName('Lali')">Soy Lali</button></div>
+ <div class="presence" id="presence">Tocá «Soy Cé» o «Soy Lali» para registrarte</div>
  <div class="tabs" id="gtabs"></div>
  <div class="row"><button id="inviteBtn" onclick="invite()">💌 Invitar a Lali</button><button class="ghost" onclick="createRoom(false)">Crear sala</button>
  <input id="joinCode" placeholder="Código" maxlength="4" style="width:110px;text-transform:uppercase">
  <button onclick="joinRoom()">Entrar con código</button>
  <button class="ghost" onclick="createRoom(true)">Jugar solo vs la compu</button></div>
- <p style="text-align:center;color:#d9c8ff">Tocá Invitar y mandale el enlace: entra directo a la partida, sin códigos.</p>
+ <p style="text-align:center;color:#d9c8ff">Armá la mesa y tocá Invitar: si está en la página le llega el aviso acá mismo y entra con un toque, sin códigos ni enlaces.</p>
  <div class="code" id="roomCode"></div>
 </div>
+<div id="invitePop"><div class="box"><div class="bell">🔔</div><div class="msg" id="inviteMsg"></div>
+<button id="inviteAccept" onclick="acceptInvite()">▶ Entrar a jugar</button><button class="ghost" onclick="hideInvite()">Ahora no</button></div></div>
 <div class="card" id="gameCard" style="display:none">
  <div id="status"></div><div id="game"></div>
  <div class="row" style="margin-top:10px"><button id="inviteBtn2" onclick="shareInvite()">💌 Invitar</button><button class="ghost" onclick="sendAction({type:'newMatch'})">Nueva partida</button>
@@ -137,15 +145,43 @@ const SUPABASE_URL="https://lhatspnvxujisxyigvbp.supabase.co";
 const SUPABASE_KEY="sb_publishable_mtsrlTdaQCgMKzfOobIpiQ_G_Io0CiH";
 const GAMES={ajedrez:"♟ Ajedrez",poker:"🃏 Póker",chinchon:"🎴 Chinchón",truco:"🇦🇷 Truco"};
 let myGame="ajedrez",role=null,room=null,channel=null,solo=false,myName="Cé",S=null,sel=null;
+let sbClient=null,lobbyCh=null,otherOnline=false,pendingInvite=null,registered=false;
+function sb(){if(!sbClient)sbClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);return sbClient}
+function displayName(n){return n==="Cé"?"César":n}
+function updPresence(){const el=document.getElementById("presence");if(!el)return;const o=otherName();
+ el.innerHTML=registered?("Sos <b>"+myName+"</b> ✓ · "+o+(otherOnline?' <span class="on">está en la página 🟢</span>':" no está en la página ⚪")):"Tocá «Soy Cé» o «Soy Lali» para registrarte";
+ const a=document.getElementById("nickCe"),b=document.getElementById("nickLali");
+ if(a)a.classList.toggle("on",registered&&myName==="Cé");if(b)b.classList.toggle("on",registered&&myName==="Lali")}
+function joinLobby(){if(lobbyCh||typeof window==="undefined"||!window.supabase)return;
+ lobbyCh=sb().channel("juegos-lobby-ce-lali",{config:{presence:{key:myName},broadcast:{self:false}}});
+ const sync=()=>{const st=lobbyCh.presenceState();otherOnline=!!(st[otherName()]&&st[otherName()].length);updPresence()};
+ lobbyCh.on("presence",{event:"sync"},sync).on("presence",{event:"join"},sync).on("presence",{event:"leave"},sync);
+ lobbyCh.on("broadcast",{event:"invite"},msg=>{const d=msg.payload||{};if(d.to!==myName||d.from===myName)return;
+  pendingInvite=d;document.getElementById("inviteMsg").textContent="🎉 "+displayName(d.from)+" te invitó a jugar "+(GAMES[d.game]||d.game).replace(/^\S+ /,"")+"!";
+  document.getElementById("invitePop").style.display="flex";try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}});
+ lobbyCh.subscribe(async st=>{if(st==="SUBSCRIBED"&&registered)await lobbyCh.track({name:myName,at:Date.now()})})}
+function hideInvite(){document.getElementById("invitePop").style.display="none";pendingInvite=null}
+function acceptInvite(){if(!pendingInvite)return;const d=pendingInvite;hideInvite();
+ if(GAMES[d.game])pickGame(d.game);document.getElementById("joinCode").value=d.room;joinRoom()}
+
 function otherName(){return (document.getElementById("name").value||"Cé")==="Lali"?"Cé":"Lali"}
 function updInvite(){const t="💌 Invitar a "+otherName();const a=document.getElementById("inviteBtn"),b=document.getElementById("inviteBtn2");if(a)a.textContent=t;if(b)b.textContent=t}
-function setName(n){document.getElementById("name").value=n;updInvite()}
+function setName(n){myName=n;registered=true;document.getElementById("name").value=n;
+ try{localStorage.setItem("juegos-nick",n)}catch(e){}
+ updInvite();joinLobby();
+ if(lobbyCh)lobbyCh.track({name:myName,at:Date.now()}).then(()=>setTimeout(()=>{const st=lobbyCh.presenceState();otherOnline=!!(st[otherName()]&&st[otherName()].length);updPresence()},400));
+ updPresence()}
 function inviteLink(){return location.origin+location.pathname+"?sala="+room+"&juego="+myGame+"&invita="+encodeURIComponent(otherName())}
-async function shareInvite(){if(!room||solo)return;const link=inviteLink(),txt="¡Te invito a jugar "+GAMES[myGame].replace(/^\S+ /,"")+" en vivo! Tocá el enlace y entrás directo: "+link;
+async function shareInvite(){if(!room||solo)return;
+ if(await sendLobbyInvite()){log("💌 Invitación enviada a "+otherName()+": le llegó el aviso en su página");return}const link=inviteLink(),txt="¡Te invito a jugar "+GAMES[myGame].replace(/^\S+ /,"")+" en vivo! Tocá el enlace y entrás directo: "+link;
  try{if(navigator.share){await navigator.share({title:"Intensa Juegos",text:txt,url:link});return}}catch(e){if(e&&e.name==="AbortError")return}
  try{await navigator.clipboard.writeText(link);log("Enlace copiado: "+link)}catch(e){}
  window.open("https://wa.me/?text="+encodeURIComponent(txt),"_blank")}
-function invite(){createRoom(false);updInvite();shareInvite()}
+async function sendLobbyInvite(){if(!lobbyCh||!otherOnline)return false;
+ try{await lobbyCh.send({type:"broadcast",event:"invite",payload:{to:otherName(),from:myName,game:myGame,room:room}});return true}catch(e){return false}}
+async function invite(){if(!registered)setName(myName);createRoom(false);updInvite();
+ if(await sendLobbyInvite()){log("💌 Invitación enviada a "+otherName()+": le llegó el aviso en su página. Esperala…");return}
+ log(otherName()+" no está en la página: te abro para mandarle el enlace");shareInvite()}
 function log(m){const el=document.getElementById("log");if(el){el.innerHTML+=m+"<br>";el.scrollTop=el.scrollHeight}}
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));const t=a[i];a[i]=a[j];a[j]=t}return a}
 function clone(o){return JSON.parse(JSON.stringify(o))}
@@ -587,8 +623,7 @@ function maybeBot(){if(!solo||!S)return;let guard=0;
  if(botTurn())setTimeout(step,700)}
 function sendAction(a){if(role==="host")applyAction(0,a);
  else if(channel)channel.send({type:"broadcast",event:"action",payload:a})}
-function connect(code){const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
- channel=sb.channel("juegos-"+code,{config:{broadcast:{self:false}}});
+function connect(code){channel=sb().channel("juegos-"+code,{config:{broadcast:{self:false}}});
  channel.on("broadcast",{event:"hello"},msg=>{if(role!=="host")return;
   S.names[1]=msg.payload.name;S.msg=S.msg+" · ¡"+msg.payload.name+" entró a la sala!";log(msg.payload.name+" entró");broadcastState();render()});
  channel.on("broadcast",{event:"action"},msg=>{if(role==="host")applyAction(1,msg.payload)});
@@ -984,7 +1019,8 @@ function trucoPlay(i){if(S.pending||S.turn!==me())return;sendAction({act:"play",
 if(typeof document!=="undefined"){
  const tabs=document.getElementById("gtabs");
  tabs.innerHTML=Object.keys(GAMES).map(g=>'<button data-g="'+g+'" class="'+(g===myGame?"on":"")+'" onclick="pickGame(\''+g+'\')">'+GAMES[g]+'</button>').join("");
- document.getElementById("name").addEventListener("input",updInvite);updInvite();
+ updInvite();
+ try{const saved=localStorage.getItem("juegos-nick");if(saved==="Cé"||saved==="Lali")setName(saved);else updPresence()}catch(e){updPresence()}
  const q=new URLSearchParams(location.search),sala=(q.get("sala")||"").toUpperCase(),jg=q.get("juego"),inv=q.get("invita");
  if(sala.length===4){if(jg&&GAMES[jg])pickGame(jg);if(inv)setName(inv);
   document.getElementById("joinCode").value=sala;setTimeout(joinRoom,400)}
