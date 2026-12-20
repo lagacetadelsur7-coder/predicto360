@@ -43,7 +43,7 @@ input{background:#1c0b33;color:#fff;border:1px solid #00e5ff;border-radius:10px;
 .pc .pip.flip{transform:translate(-50%,-50%) rotate(180deg)}
 .pc .ace{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:66px;text-shadow:0 3px 5px rgba(0,0,0,.25)}
 .pc .face{position:absolute;inset:14px 15px;border:2px solid currentColor;border-radius:7px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(160deg,rgba(201,162,39,.28),rgba(255,255,255,.15) 45%,rgba(201,162,39,.3));box-shadow:inset 0 0 0 3px rgba(255,255,255,.55)}
-.pc .face.court{inset:13px 12px;padding:0;overflow:hidden;background:#fdf6dd}.pc.small .face.court{inset:10px 9px}.pc .face .crown{font-size:27px;line-height:1;color:#b8860b}
+.pc .face.court{inset:8px 9px;padding:0;overflow:hidden;background:#fff;border:none;box-shadow:none}.pc.small .face.court{inset:7px 8px}.pc .ace.esp-ace{inset:7px 9px;text-shadow:none}.pc .face .crown{font-size:27px;line-height:1;color:#b8860b}
 .pc .face .fl{font-size:40px;line-height:1.05}
 .pc .face .fs{font-size:24px;line-height:1}
 .pc .figlabel{position:absolute;bottom:17px;left:0;right:0;text-align:center;font-size:11px;letter-spacing:2px;color:#6b4e12;z-index:3}
@@ -190,39 +190,55 @@ function chessBot(st){const ms=legalMoves(st,"b");if(!ms.length)return;const val
 /* CARDS */
 function frenchDeck(){const d=[];for(const s of["♠","♥","♦","♣"])for(let r=2;r<=14;r++)d.push({r:r,s:s});return shuffle(d)}
 function spanishDeck(){const d=[];for(const s of["oros","copas","espadas","bastos"])for(const r of[1,2,3,4,5,6,7,10,11,12])d.push({r:r,s:s});return shuffle(d)}
-function suitInner(suit){ /* estilo Hachazo: colores planos vivos, contorno negro */
- if(suit==="oros")return '<circle cx="24" cy="24" r="20" fill="#f7b500" stroke="#111" stroke-width="2.4"/><circle cx="24" cy="24" r="16" fill="#ffd21f" stroke="#c0392b" stroke-width="2"/><circle cx="24" cy="24" r="11" fill="#f7b500" stroke="#111" stroke-width="1.4"/><path d="M28 17q5 3 3 8l3 3-4 1q0 5-6 6-7 1-8-6-1-8 6-11 3-1 6-1z" fill="#ffe27a" stroke="#8a5a00" stroke-width="1.3"/><circle cx="25" cy="23" r="1.5" fill="#111"/><path d="M18 15l3-4 3 4 3-4 3 4" fill="none" stroke="#c0392b" stroke-width="2.2"/><path d="M24 4v3M24 41v3M4 24h3M41 24h3" stroke="#111" stroke-width="2.2"/>';
- if(suit==="copas")return '<path d="M10 7h28l-2.5 12q-1.5 8-11.5 8T12.5 19z" fill="#1d4ed8" stroke="#111" stroke-width="2.2"/><ellipse cx="24" cy="8" rx="13" ry="4" fill="#d92323" stroke="#111" stroke-width="2"/><path d="M12 14h24l-.8 5H12.8z" fill="#0a8a3a"/><path d="M13 21h22" stroke="#ffd21f" stroke-width="3"/><circle cx="18" cy="16.5" r="1.6" fill="#ffd21f"/><circle cx="24" cy="16.5" r="1.6" fill="#ffd21f"/><circle cx="30" cy="16.5" r="1.6" fill="#ffd21f"/><path d="M21 27h6l1 7h-8z" fill="#d92323" stroke="#111" stroke-width="1.8"/><path d="M14 42h20l-3-8H17z" fill="#0a8a3a" stroke="#111" stroke-width="2"/><path d="M16 38h16" stroke="#ffd21f" stroke-width="2.4"/>';
- if(suit==="espadas")return '<path d="M24 2l4 7v24h-8V9z" fill="#2f6fd0" stroke="#111" stroke-width="2.2"/><path d="M24 8v24" stroke="#bcd7ff" stroke-width="2"/><path d="M9 36q15-7 30 0l-2 5q-13-5-26 0z" fill="#d92323" stroke="#111" stroke-width="2"/><rect x="21" y="39" width="6" height="5" fill="#7a1020" stroke="#111"/><circle cx="24" cy="46" r="3" fill="#ffd21f" stroke="#111" stroke-width="1.8"/><circle cx="24" cy="35" r="3.2" fill="#ffd21f" stroke="#111"/>';
- return '<path d="M18 46c-3-12 0-27 8-39 2-3 7-2 7 2 1 13-4 27-9 37z" fill="#0a8a3a" stroke="#111" stroke-width="2.2"/><path d="M22 42c1-11 4-22 8-31" stroke="#7ee08a" stroke-width="3" fill="none"/><circle cx="27" cy="18" r="2.6" fill="#065f2a"/><circle cx="24" cy="28" r="2.4" fill="#065f2a"/><circle cx="22" cy="38" r="2.2" fill="#065f2a"/><path d="M15 30q6 4 13 1M18 19q6 3 12 1" stroke="#d92323" stroke-width="3.4" fill="none" stroke-linecap="round"/><path d="M14 36q-4-2-6 2 4 3 8 1M34 12q5-3 8 1-4 4-9 2" fill="#0a8a3a" stroke="#111"/>'}
+function suitInner(suit){ /* estilo Vittoria: colores vivos, contorno negro fino */
+ if(suit==="oros")return '<circle cx="24" cy="24" r="20" fill="#f7b500" stroke="#111" stroke-width="2"/><circle cx="24" cy="24" r="16.5" fill="#ffd21f" stroke="#c0392b" stroke-width="1.8"/><circle cx="24" cy="24" r="12" fill="#f7b500" stroke="#8a5a00" stroke-width="1.2"/><path d="M29 16q6 3 4 9l3 3-4.5 1q0 6-7 7-8 1-9-7-1-9 7-12 3.5-1.4 6.5-1z" fill="#ffe27a" stroke="#8a5a00" stroke-width="1.3"/><path d="M20 14q4-3 8 0l-1-4-3 2.6L21 10z" fill="#d92323" stroke="#111" stroke-width="1"/><circle cx="26" cy="23" r="1.5" fill="#111"/><path d="M24 4.5v2.6M24 41v2.6M4.5 24h2.6M41 24h2.6" stroke="#8a5a00" stroke-width="2"/>';
+ if(suit==="copas")return '<path d="M24 2l3 5h-6z" fill="#f7b500" stroke="#111"/><path d="M11 9q13-5 26 0l-2 10q-1.6 9-11 9T13 19z" fill="#d92323" stroke="#111" stroke-width="2"/><path d="M11 9q13 5 26 0l-.7 5q-12 4-24.6 0z" fill="#f7b500" stroke="#111" stroke-width="1.4"/><path d="M14 17q10 4 20 0l-.6 4q-9.4 3.6-18.8 0z" fill="#0a8a3a"/><circle cx="18" cy="19.5" r="1.5" fill="#ffd21f"/><circle cx="24" cy="20.5" r="1.5" fill="#ffd21f"/><circle cx="30" cy="19.5" r="1.5" fill="#ffd21f"/><path d="M21 28h6l.8 6h-7.6z" fill="#1d4ed8" stroke="#111" stroke-width="1.6"/><circle cx="24" cy="31" r="2.6" fill="#f7b500" stroke="#111"/><path d="M13 44h22l-3.4-9H16.4z" fill="#0a8a3a" stroke="#111" stroke-width="2"/><path d="M15.5 40h17" stroke="#ffd21f" stroke-width="2.4"/>';
+ if(suit==="espadas")return '<path d="M24 1l3.6 8v23h-7.2V9z" fill="#7db3e8" stroke="#111" stroke-width="2"/><path d="M24 8v23" stroke="#1d4ed8" stroke-width="2"/><path d="M8 35q16-8 32 0l-2.4 5.4q-13.6-6-27.2 0z" fill="#d92323" stroke="#111" stroke-width="2"/><rect x="21" y="38.5" width="6" height="5" fill="#1d4ed8" stroke="#111"/><circle cx="24" cy="46" r="3" fill="#f7b500" stroke="#111" stroke-width="1.8"/>';
+ return '<path d="M17 47c-3.4-13-.6-29 8-41 2.2-3.4 7.6-2.4 7.8 2 .8 14-4.4 28.6-9.8 39z" fill="#e8641b" stroke="#111" stroke-width="2"/><path d="M21.5 43c1-12 4.4-24 8.6-33" stroke="#f7b500" stroke-width="3.4" fill="none"/><path d="M26 14q6-4 10 0-4 5-10 3M20 27q-7-2-10 3 5 4 10 1M31 33q6-3 9 2-5 4-10 1" fill="#0a8a3a" stroke="#111" stroke-width="1.2"/><circle cx="27" cy="20" r="2.2" fill="#0a8a3a"/><circle cx="23.5" cy="34" r="2" fill="#0a8a3a"/>'}
 function suitSVG(suit,px){px=px||26;return '<svg width="'+px+'" height="'+px+'" viewBox="0 0 48 48" style="display:block">'+suitInner(suit)+'</svg>'}
-function courtSVG(rank,suit,small){
- const col={oros:["#b8860b","#c0392b","#f6c90e"],copas:["#8a1020","#b8860b","#e74c3c"],espadas:["#274b73","#c9a227","#5b84ae"],bastos:["#2e7d32","#8a5a2b","#66bb6a"]}[suit];
- const emblem='<g transform="translate(63,58) scale(.62)">'+suitInner(suit)+'</g>';
- const sky='<rect x="2" y="2" width="96" height="136" rx="7" fill="#fdf6dd"/><path d="M2 104q24-14 48-4t48 2v36H2z" fill="#b7d7a8"/><path d="M2 116q26-10 48-2t48 0v24H2z" fill="#8fbf7f"/><circle cx="84" cy="18" r="8" fill="#ffd94d" stroke="#b8860b"/>';
+function aceSVG(suit){ /* as ornamental grande estilo Vittoria */
+ let a="";
+ if(suit==="oros")a='<path d="M14 30q-8 22 2 44M86 30q8 22-2 44" stroke="#0a8a3a" stroke-width="5" fill="none"/><path d="M20 18q30-14 60 0l-4 12q-26-11-52 0z" fill="#d92323" stroke="#111" stroke-width="2"/><path d="M38 8l4 8 8-10 8 10 4-8 2 14H36z" fill="#f7b500" stroke="#111" stroke-width="2"/><g transform="translate(8,34) scale(1.75)">'+suitInner("oros")+'</g><path d="M22 122q28 10 56 0l-4 11q-24 8-48 0z" fill="#1d4ed8" stroke="#111" stroke-width="2"/>';
+ else if(suit==="copas")a='<path d="M50 4l5 10H45z" fill="#f7b500" stroke="#111" stroke-width="2"/><circle cx="50" cy="20" r="6" fill="#d92323" stroke="#111" stroke-width="2"/><path d="M22 30q28-10 56 0l-4 34q-3 20-24 20T26 64z" fill="#d92323" stroke="#111" stroke-width="2.4"/><path d="M22 30q28 10 56 0l-1.6 13q-26.4 9-52.8 0z" fill="#f7b500" stroke="#111" stroke-width="2"/><path d="M26 52q24 8 48 0l-1.4 11q-22.6 7.6-45.2 0z" fill="#0a8a3a" stroke="#111" stroke-width="1.6"/><circle cx="37" cy="57" r="3" fill="#ffd21f"/><circle cx="50" cy="59" r="3" fill="#ffd21f"/><circle cx="63" cy="57" r="3" fill="#ffd21f"/><path d="M34 72q16 6 32 0l-1 9q-15 5.4-30 0z" fill="#1d4ed8"/><path d="M44 84h12l2 14H42z" fill="#f7b500" stroke="#111" stroke-width="2"/><circle cx="50" cy="91" r="5" fill="#d92323" stroke="#111" stroke-width="1.8"/><path d="M28 122h44l-6-24H34z" fill="#0a8a3a" stroke="#111" stroke-width="2.4"/><path d="M33 112h34" stroke="#ffd21f" stroke-width="4"/><path d="M30 122h40" stroke="#1d4ed8" stroke-width="4"/>';
+ else if(suit==="espadas")a='<path d="M20 16q-12 26 2 44M80 16q12 26-2 44" stroke="#d92323" stroke-width="5" fill="none"/><path d="M28 10q22 16 44 0M24 30q26 14 52 0" stroke="#1d4ed8" stroke-width="4.4" fill="none"/><g transform="rotate(38 50 70)"><path d="M50 8l6 14v62H44V22z" fill="#7db3e8" stroke="#111" stroke-width="2.4"/><path d="M50 20v62" stroke="#1d4ed8" stroke-width="3"/><path d="M28 88q22-10 44 0l-3 9q-19-8-38 0z" fill="#d92323" stroke="#111" stroke-width="2"/><rect x="45" y="94" width="10" height="12" fill="#1d4ed8" stroke="#111"/><circle cx="50" cy="112" r="6" fill="#f7b500" stroke="#111" stroke-width="2"/></g><g transform="rotate(-38 50 70)"><path d="M50 8l6 14v62H44V22z" fill="#a8cbf0" stroke="#111" stroke-width="2.4"/><path d="M50 20v62" stroke="#1d4ed8" stroke-width="3"/><path d="M28 88q22-10 44 0l-3 9q-19-8-38 0z" fill="#f7b500" stroke="#111" stroke-width="2"/><rect x="45" y="94" width="10" height="12" fill="#d92323" stroke="#111"/><circle cx="50" cy="112" r="6" fill="#f7b500" stroke="#111" stroke-width="2"/></g><circle cx="50" cy="66" r="7" fill="#f7b500" stroke="#111" stroke-width="2"/>';
+ else a='<g transform="rotate(24 50 70)"><path d="M38 132c-6-38-1-84 14-118 4-10 22-8 23 5 2 40-12 82-26 113z" fill="#e8641b" stroke="#111" stroke-width="2.6"/><path d="M46 124c2-36 10-74 20-100" stroke="#f7b500" stroke-width="8" fill="none"/><path d="M58 34q16-12 28-2-10 14-28 8M42 66q-18-6-26 6 12 12 27 4M62 92q16-8 26 2-12 12-27 5" fill="#0a8a3a" stroke="#111" stroke-width="1.8"/><circle cx="60" cy="52" r="5" fill="#0a8a3a"/><circle cx="50" cy="86" r="4.6" fill="#0a8a3a"/><circle cx="56" cy="112" r="4.2" fill="#0a8a3a"/></g><path d="M18 108q16 12 34 6M52 122q18 4 30-8" stroke="#d92323" stroke-width="5" fill="none"/>';
+ return '<svg viewBox="0 0 100 140" style="width:100%;height:100%;display:block">'+a+'</svg>'}
+function courtSVG(rank,suit,small){ /* figuras de cuerpo entero estilo Vittoria, fondo blanco */
+ const C={oros:["#d92323","#1d4ed8","#f7b500"],copas:["#0a8a3a","#d92323","#f7b500"],espadas:["#1d4ed8","#d92323","#7db3e8"],bastos:["#0a8a3a","#e8641b","#f7b500"]}[suit];
+ const emb=function(x,y,s){return '<g transform="translate('+x+','+y+') scale('+s+')">'+suitInner(suit)+'</g>'};
+ const ground='<ellipse cx="50" cy="131" rx="34" ry="5" fill="#cfe3b8"/>';
+ const face='<circle cx="50" cy="26" r="10" fill="#f2c79b" stroke="#8a5a3a" stroke-width="1.4"/><circle cx="46.4" cy="25" r="1.3" fill="#222"/><circle cx="53.6" cy="25" r="1.3" fill="#222"/><path d="M46 31q4 3 8 0" stroke="#8a4a2a" stroke-width="1.6" fill="none"/>';
  let fig="";
- if(rank===11){ /* CABALLO a caballo */
-  fig='<path d="M14 96q-8 14-4 30l6 1q-1-15 5-26z" fill="#4c2c10"/>' /* cola */
-  +'<path d="M24 92l-3 34h7l4-28M44 96l1 30h7l-2-30M66 94l6 30h7l-8-32M78 88l10 26 6-3-9-27z" fill="#7a4a21" stroke="#4c2c10" stroke-width="1.6"/>' /* patas */
-  +'<ellipse cx="52" cy="84" rx="32" ry="17" fill="#9a6530" stroke="#4c2c10" stroke-width="2"/>' /* cuerpo */
-  +'<path d="M74 74q10-22 24-28l6 8q-12 6-16 22z" fill="#9a6530" stroke="#4c2c10" stroke-width="2"/>' /* cuello */
-  +'<path d="M92 42l12 6-3 9-13-3q-4-8 4-12z" fill="#9a6530" stroke="#4c2c10" stroke-width="2"/><circle cx="97" cy="50" r="1.8" fill="#1a1a1a"/><path d="M88 40l3-9 5 7M74 72q8-20 18-27l3 6q-10 8-15 24z" fill="#3a2410"/>' /* cabeza/crin */
-  +'<rect x="38" y="66" width="28" height="12" rx="4" fill="'+col[0]+'" stroke="#333"/>' /* montura */
-  +'<path d="M50 66l-4-24h13l3 24z" fill="'+col[0]+'"/><path d="M50 66l-4-24h6.5L54 66z" fill="'+col[2]+'"/>' /* torso jinete */
-  +'<circle cx="52" cy="32" r="9" fill="#f2c79b" stroke="#8a5a3a"/><path d="M42 28q10-12 20 0l-2-9H44z" fill="'+col[1]+'" stroke="#5e3a00"/>' /* cabeza/sombrero */
-  +'<path d="M60 48q12 2 18 10" stroke="#f2c79b" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M46 50q-8 8-6 18" stroke="#f2c79b" stroke-width="6" fill="none" stroke-linecap="round"/>'
-  +'<path d="M52 66l10 16-4 18h-7l1-16-8-12z" fill="#33415c"/>';
- }else{
-  const rey=rank===12;
-  fig='<path d="M32 128l6-52h24l6 52z" fill="'+col[0]+'"/><path d="M50 76l-6 52h12z" fill="'+col[2]+'" opacity=".75"/>' /* manto/túnica */
-  +'<path d="M38 76h24l-3-26H41z" fill="'+col[0]+'"/><path d="M50 50v26" stroke="#ffd94d" stroke-width="3"/><rect x="39" y="72" width="22" height="6" fill="#5e3a00"/><rect x="46" y="72" width="8" height="6" fill="#ffd94d"/>'
-  +'<path d="M41 54q-12 10-13 26" stroke="#f2c79b" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M59 54q12 4 17 14" stroke="#f2c79b" stroke-width="7" fill="none" stroke-linecap="round"/>'
-  +'<circle cx="50" cy="36" r="12" fill="#f2c79b" stroke="#8a5a3a"/><circle cx="45.5" cy="35" r="1.5" fill="#222"/><circle cx="54.5" cy="35" r="1.5" fill="#222"/><path d="M45 42q5 3.4 10 0" stroke="#8a4a2a" stroke-width="1.8" fill="none"/>'
-  +(rey?'<path d="M37 27l3-13 7 8 3-12 4 12 7-8 3 13z" fill="#ffd94d" stroke="#8a5a00" stroke-width="1.8"/><path d="M40 46q10 10 20 0l-3 12q-7 5-14 0z" fill="#e8e2d4"/>' /* corona+barba */
-       :'<path d="M36 29q14-15 28 0l-4 4q-10-7-20 0z" fill="'+col[1]+'" stroke="#5e3a00"/><circle cx="64" cy="22" r="4" fill="'+col[2]+'"/>') /* gorra sota */
-  +'<path d="M34 128h32" stroke="#5e3a00" stroke-width="4" stroke-linecap="round"/>';
+ if(rank===10){ /* SOTA de pie, emblema en alto */
+  fig=ground
+  +'<path d="M42 78l-3 46h9l3-40M58 78l4 46h9l-4-46z" fill="#fff" stroke="#111" stroke-width="1.4"/><path d="M41 92h9M40 106h9M60 92h9M61 106h9" stroke="'+C[0]+'" stroke-width="5"/><path d="M36 124h14l2 6H34zM60 124h14l2 6H58z" fill="#5e3a00"/>'
+  +'<path d="M36 40h28l4 40H32z" fill="'+C[0]+'" stroke="#111" stroke-width="1.8"/><path d="M50 40l-4 40h8z" fill="'+C[2]+'"/><path d="M34 62h32" stroke="#f7b500" stroke-width="5"/><rect x="45" y="58" width="10" height="8" fill="#f7b500" stroke="#111"/>'
+  +'<path d="M38 44Q24 54 22 72" stroke="#f2c79b" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M62 44Q76 34 78 20" stroke="#f2c79b" stroke-width="7" fill="none" stroke-linecap="round"/>'
+  +face+'<path d="M39 22q11-14 22 0l-3 5q-8-6-16 0z" fill="'+C[1]+'" stroke="#111" stroke-width="1.6"/><circle cx="62" cy="14" r="4" fill="'+C[2]+'" stroke="#111"/>'
+  +emb(62,0,.66);
+ }else if(rank===11){ /* CABALLO montado, perfil */
+  fig=ground
+  +'<path d="M16 74q-9 18-5 38l7 1q-1-18 6-32z" fill="#3a2410"/>'
+  +'<path d="M26 88l-4 40h8l5-34M44 92l0 36h8l-2-36M68 90l7 36h8l-9-38M80 84l13 32 7-3-11-34z" fill="#8a5a2b" stroke="#4c2c10" stroke-width="1.6"/><path d="M20 128h12M42 128h12M73 126h12M91 113l9 3" stroke="#222" stroke-width="4"/>'
+  +'<ellipse cx="52" cy="78" rx="34" ry="18" fill="#a06a35" stroke="#4c2c10" stroke-width="2"/>'
+  +'<path d="M78 68q9-24 24-32l7 9q-13 7-18 25z" fill="#a06a35" stroke="#4c2c10" stroke-width="2"/><path d="M96 32l13 7-4 10-14-4q-4-9 5-13z" fill="#a06a35" stroke="#4c2c10" stroke-width="2"/><circle cx="101" cy="41" r="1.8" fill="#111"/><path d="M92 31l4-10 6 8M78 66q8-22 20-31l4 7q-11 9-17 27z" fill="#3a2410"/>'
+  +'<path d="M34 62h36l4 30q-22 8-44 0z" fill="'+C[0]+'" stroke="#111" stroke-width="1.8"/><path d="M34 62h36l1 9H33z" fill="'+C[2]+'"/><circle cx="45" cy="82" r="3" fill="#ffd21f"/><circle cx="58" cy="84" r="3" fill="#ffd21f"/>'
+  +'<path d="M50 62l12 14-3 22h-8l1-18-10-12z" fill="'+C[1]+'" stroke="#111" stroke-width="1.4"/>'
+  +'<path d="M42 62l-3-26h15l3 26z" fill="'+C[0]+'" stroke="#111" stroke-width="1.8"/><path d="M48 36v26" stroke="#f7b500" stroke-width="4"/>'
+  +'<circle cx="48" cy="24" r="9.5" fill="#f2c79b" stroke="#8a5a3a" stroke-width="1.4"/><circle cx="51" cy="23" r="1.3" fill="#222"/><path d="M38 20q10-13 21-1l-3 5q-8-6-15 0z" fill="'+C[1]+'" stroke="#111" stroke-width="1.6"/>'
+  +'<path d="M55 42q14-4 18-16" stroke="#f2c79b" stroke-width="6.6" fill="none" stroke-linecap="round"/><path d="M42 44q-10 8-9 20" stroke="#f2c79b" stroke-width="6.6" fill="none" stroke-linecap="round"/>'
+  +emb(58,0,.62);
+ }else{ /* REY con manto celeste y corona */
+  fig=ground
+  +'<path d="M30 130l5-72h30l5 72z" fill="#c0392b" stroke="#111" stroke-width="2"/><path d="M50 58l-7 72h14z" fill="#e8641b"/><circle cx="42" cy="82" r="2.6" fill="#ffd21f"/><circle cx="58" cy="82" r="2.6" fill="#ffd21f"/><circle cx="42" cy="102" r="2.6" fill="#ffd21f"/><circle cx="58" cy="102" r="2.6" fill="#ffd21f"/><circle cx="50" cy="118" r="2.6" fill="#ffd21f"/>'
+  +'<path d="M35 44q-14 34-8 84l14 2q-4-46 4-80z" fill="#7db3e8" stroke="#1d4ed8" stroke-width="1.8"/><path d="M65 44q14 34 8 84l-14 2q4-46-4-80z" fill="#7db3e8" stroke="#1d4ed8" stroke-width="1.8"/><path d="M35 44q15 10 30 0l-3 14q-12 7-24 0z" fill="#a8cbf0" stroke="#1d4ed8" stroke-width="1.6"/>'
+  +'<path d="M63 52q14-8 16-24" stroke="#f2c79b" stroke-width="7" fill="none" stroke-linecap="round"/>'
+  +face+'<path d="M40 32q10 12 20 0l-3 16q-7 6-14 0z" fill="#e8e2d4" stroke="#9a8a70"/>'
+  +'<path d="M38 19l3-14 7 9 2-12 3 12 7-9 3 14z" fill="#f7b500" stroke="#111" stroke-width="1.8"/><circle cx="50" cy="12" r="2.6" fill="#d92323"/>'
+  +'<path d="M34 130h32" stroke="#5e3a00" stroke-width="4" stroke-linecap="round"/>'
+  +emb(64,2,.6);
  }
- return '<svg viewBox="0 0 100 140" style="width:100%;height:100%;display:block">'+sky+fig+emblem+'<rect x="2" y="2" width="96" height="136" rx="7" fill="none" stroke="'+col[0]+'" stroke-width="3"/></svg>'}
+ return '<svg viewBox="0 0 100 140" style="width:100%;height:100%;display:block"><rect width="100" height="140" fill="#fff"/>'+fig+'</svg>'}
 const PIPPOS={2:[[50,20],[50,80]],3:[[50,18],[50,50],[50,82]],4:[[32,20],[68,20],[32,80],[68,80]],5:[[32,20],[68,20],[50,50],[32,80],[68,80]],6:[[32,18],[68,18],[32,50],[68,50],[32,82],[68,82]],7:[[32,16],[68,16],[50,33],[32,50],[68,50],[32,84],[68,84]],8:[[32,16],[68,16],[32,38],[68,38],[32,62],[68,62],[32,84],[68,84]],9:[[32,15],[68,15],[32,38],[68,38],[50,50],[32,62],[68,62],[32,85],[68,85]],10:[[32,14],[68,14],[50,27],[32,40],[68,40],[32,60],[68,60],[50,73],[32,86],[68,86]]};
 function cardHTML(c,opts){opts=opts||{};const cls='pc'+(opts.small?" small":"")+(opts.sel?" sel":"");
  if(!c||opts.back)return '<div class="'+cls+' back"></div>';
@@ -235,8 +251,8 @@ function cardHTML(c,opts){opts=opts||{};const cls='pc'+(opts.small?" small":"")+
   return '<div class="'+cls+(red?" red":"")+'"'+oc+'><span class="idx">'+lab+'<small>'+c.s+'</small></span>'+center+'<span class="idx br">'+lab+'<small>'+c.s+'</small></span></div>'}
  const fig={10:"SOTA",11:"CABALLO",12:"REY"}[c.r],mini=suitSVG(c.s,opts.small?15:18);
  let center="";
- if(fig)center='<div class="face court">'+courtSVG(c.r,c.s,opts.small)+'</div><div class="figlabel">'+fig+'</div>';
- else if(c.r===1)center='<div class="ace">'+suitSVG(c.s,opts.small?56:74)+'</div>';
+ if(fig)center='<div class="face court">'+courtSVG(c.r,c.s,opts.small)+'</div>';
+ else if(c.r===1)center='<div class="ace esp-ace">'+aceSVG(c.s)+'</div>';
  else center=PIPPOS[c.r].map(function(p){return '<span class="pip" style="left:'+p[0]+'%;top:'+p[1]+'%">'+suitSVG(c.s,opts.small?19:24)+'</span>'}).join("");
  const pintas={oros:0,copas:1,espadas:2,bastos:3}[c.s];let gaps="";for(let i=0;i<pintas;i++){const x=38+i*12;gaps+='<i style="left:'+x+'%"></i><b style="left:'+x+'%"></b>'}
  return '<div class="'+cls+' esp"'+oc+'><div class="orla">'+gaps+'</div><span class="idx">'+c.r+'</span>'+center+'<span class="idx br">'+c.r+'</span></div>'}
